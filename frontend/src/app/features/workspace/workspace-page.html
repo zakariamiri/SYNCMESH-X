@@ -1,0 +1,16 @@
+<div class="account-shell">
+  <header class="account-header"><app-brand /><button class="logout-button" (click)="logout()" [disabled]="busy()"><app-icon name="logout" [size]="17" />{{ busy() ? 'Déconnexion…' : 'Se déconnecter' }}</button></header>
+  <main>
+    <div class="welcome-copy"><span class="account-eyebrow">BIENVENUE DANS LE COLLECTIF</span><h1>Bonjour, {{ firstName() }}.<br /><span>Faites comme chez vous.</span></h1><p>Les bonnes idées commencent avec les bonnes personnes.<br />Heureux de vous compter parmi nous.</p></div>
+    @if (error()) { <div class="feedback error" role="alert">{{ error() }}</div> }
+    @if (profileLoading()) { <div class="feedback success" role="status"><app-icon name="loader" class="spin" />Chargement de votre profil…</div> }
+    @if (profileError()) { <div class="feedback error" role="alert"><p>{{ profileError() }} <button class="retry-button" type="button" (click)="loadProfile()">Réessayer</button></p></div> }
+    @if (profile()) { <div class="feedback success" role="status"><app-icon name="circleCheck" />Votre profil est à jour.</div> }
+    @if (auth.user(); as user) {
+      <section class="account-card" aria-labelledby="account-title"><div class="card-heading"><span class="profile-avatar">{{ initials() }}</span><div><h2 id="account-title">{{ name() }}</h2><span class="connected-label"><app-icon name="circleCheck" [size]="14" />Compte connecté</span></div><span class="account-label">MON COMPTE</span></div>
+      <dl><div><dt><app-icon name="mail" [size]="18" />Adresse email</dt><dd>{{ user.email || 'Non communiquée par le fournisseur' }}</dd></div><div><dt><app-icon name="shield" [size]="18" />Connexion</dt><dd>{{ provider() }}</dd></div><div><dt><app-icon name="check" [size]="18" />Vérification de l’email</dt><dd>{{ user.email_confirmed_at ? 'Adresse confirmée' : 'Non confirmée' }}</dd></div></dl>
+      <div class="account-note"><app-icon name="lock" [size]="17" /><p>Vous seul avez accès à cette page. Pensez à vous déconnecter si vous utilisez un appareil partagé.</p></div></section>
+    }
+    <p class="account-signature">Un espace à vous. Un monde à construire ensemble.</p>
+  </main><footer>© 2026 MeshX · L’espace du collectif.</footer>
+</div>

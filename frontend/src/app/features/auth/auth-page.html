@@ -1,0 +1,78 @@
+<div class="auth-shell" [class.is-register]="mode() === 'register'">
+  <a class="skip-link" href="#auth-content" (click)="focusForm($event)">Aller au formulaire</a>
+  <header class="site-header flex items-center justify-between">
+    <app-brand />
+    <div class="header-action flex items-center gap-3">
+      <span>{{ mode() === 'register' ? 'Déjà dans l’équipe ?' : 'Pas encore de compte ?' }}</span>
+      <a class="header-link" [routerLink]="mode() === 'register' ? '/auth/login' : '/auth/register'">{{ mode() === 'register' ? 'Se connecter' : 'Rejoindre MeshX' }}</a>
+    </div>
+  </header>
+
+  <main class="auth-layout">
+    <section id="auth-content" class="form-section" aria-labelledby="auth-title" tabindex="-1">
+      <div class="form-content">
+        @if (confirmationEmail()) {
+          <div class="success-symbol"><app-icon name="mail" [size]="32" /></div>
+          <p class="eyebrow">PRESQUE DANS L’ÉQUIPE</p>
+          <h1 id="auth-title">Un dernier petit<br />clic, et c’est parti.</h1>
+          <p class="intro">Un lien de confirmation a été envoyé à <strong>{{ confirmationEmail() }}</strong>. Ouvrez-le pour activer votre compte.</p>
+          <div class="confirmation-note"><app-icon name="shield" /><p>Pensez à vérifier vos courriers indésirables. Le lien vous ramènera directement dans votre espace.</p></div>
+          <button class="primary-button w-full" type="button" (click)="resend()" [disabled]="!!busy() || resendDone()">{{ resendDone() ? 'Email renvoyé' : busy() ? 'Envoi en cours…' : 'Renvoyer l’email de confirmation' }}</button>
+          <a class="back-link" routerLink="/auth/login">Revenir à la connexion</a>
+        } @else {
+          <p class="eyebrow"><span class="eyebrow-line"></span> VOTRE TRAVAIL, EN BONNE COMPAGNIE</p>
+          @switch (mode()) {
+            @case ('register') { <h1 id="auth-title"><span class="full-title">Les grandes idées<br />commencent <span>ici.</span></span><span class="compact-title">Rejoignez <span>le collectif.</span></span></h1><p class="intro welcome-intro">Un compte. Toutes vos idées. Et les bonnes personnes<br class="desktop-break" /> pour leur donner vie.</p> }
+            @case ('forgot') { <h1 id="auth-title">On retrouve<br />le fil <span>ensemble.</span></h1><p class="intro">Indiquez votre adresse email. Nous vous enverrons un lien pour retrouver votre accès.</p> }
+            @case ('reset') { <h1 id="auth-title">Un nouveau<br /><span>départ.</span></h1><p class="intro">Choisissez un nouveau mot de passe pour retrouver votre équipe en toute sérénité.</p> }
+            @default { <h1 id="auth-title"><span class="full-title">Bon retour.<br />On reprend <span>ensemble ?</span></span><span class="compact-title">Bon retour <span>chez MeshX.</span></span></h1><p class="intro welcome-intro">Vos projets, vos idées et votre équipe.<br />Tout est là où vous l’avez laissé.</p> }
+          }
+
+          @if (mode() === 'login' || mode() === 'register') {
+            <nav class="auth-tabs" aria-label="Accès au compte">
+              <a routerLink="/auth/login" [class.active]="mode() === 'login'" [attr.aria-current]="mode() === 'login' ? 'page' : null">Se connecter</a>
+              <a routerLink="/auth/register" [class.active]="mode() === 'register'" [attr.aria-current]="mode() === 'register' ? 'page' : null">Créer un compte</a>
+            </nav>
+            @if (error() && socialFailure()) { <div class="feedback error" role="alert"><app-icon name="alert" [size]="18" /><p>{{ error() }}</p></div> }
+            <div class="social-options">
+              <button class="social-button google-button" type="button" aria-label="Continuer avec Google" (click)="social('google')" [disabled]="!!busy()">
+                <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.6 12.23c0-.71-.06-1.39-.18-2.05H12v3.88h5.38a4.6 4.6 0 0 1-2 3.02v2.51h3.24c1.9-1.75 2.98-4.33 2.98-7.36Z"/><path fill="#34A853" d="M12 22c2.7 0 4.96-.9 6.62-2.41l-3.24-2.51c-.9.6-2.05.96-3.38.96-2.6 0-4.8-1.75-5.59-4.11H3.07v2.59A10 10 0 0 0 12 22Z"/><path fill="#FBBC05" d="M6.41 13.93a6 6 0 0 1 0-3.86V7.48H3.07a10 10 0 0 0 0 9.04l3.34-2.59Z"/><path fill="#EA4335" d="M12 5.96c1.47 0 2.79.51 3.83 1.52l2.87-2.87A9.61 9.61 0 0 0 12 2a10 10 0 0 0-8.93 5.48l3.34 2.59C7.2 7.71 9.4 5.96 12 5.96Z"/></svg>
+                <span>{{ busy() === 'google' ? 'Connexion en cours…' : 'Continuer avec Google' }}</span>
+              </button>
+              <div class="social-secondary grid grid-cols-2 gap-3">
+                <button class="social-button facebook-button" type="button" (click)="social('facebook')" [disabled]="!!busy()"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#1877F2" d="M24 12.073C24 5.405 18.627 0 12 0S0 5.405 0 12.073c0 6.025 4.388 11.02 10.125 11.927v-8.437H7.078v-3.49h3.047V9.413c0-3.026 1.792-4.697 4.533-4.697 1.312 0 2.686.236 2.686.236v2.97h-1.514c-1.49 0-1.955.932-1.955 1.888v2.263h3.328l-.532 3.49h-2.796V24C19.612 23.094 24 18.1 24 12.073Z"/></svg>{{ busy() === 'facebook' ? 'Connexion…' : 'Facebook' }}</button>
+                <button class="social-button x-button" type="button" aria-label="Continuer avec X" (click)="social('x')" [disabled]="!!busy()"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.64 7.584H.47l8.6-9.835L0 1.154h7.594l5.243 6.932 6.064-6.933Zm-1.29 19.49h2.039L6.486 3.24H4.298l13.313 17.403Z"/></svg><span>{{ busy() === 'x' ? 'Connexion…' : 'Continuer avec X' }}</span></button>
+              </div>
+            </div>
+            <div class="divider"><span>ou avec votre adresse email</span></div>
+          }
+
+          @if (success()) { <div class="feedback success" role="status"><app-icon name="circleCheck" /><p>{{ success() }}</p></div> }
+          @if (!(mode() === 'reset' && success())) {
+            <form [formGroup]="form" (ngSubmit)="submit()" novalidate [attr.aria-busy]="!!busy()">
+              @if (mode() === 'register') {
+                <div class="field"><label for="fullName">Nom complet</label><div class="input-wrap" [class.invalid]="fieldError('fullName')"><app-icon name="user" [size]="18" /><input id="fullName" formControlName="fullName" autocomplete="name" placeholder="Comment vous appelez-vous ?" maxlength="100" [attr.aria-invalid]="fieldError('fullName')" [attr.aria-describedby]="fieldError('fullName') ? 'name-error' : null" /></div>@if (fieldError('fullName')) { <p class="field-error" id="name-error">Indiquez votre nom (2 à 100 caractères).</p> }</div>
+              }
+              @if (mode() !== 'reset') {
+                <div class="field"><label for="email">Adresse email</label><div class="input-wrap" [class.invalid]="fieldError('email')"><app-icon name="mail" [size]="18" /><input id="email" formControlName="email" type="email" autocomplete="email" inputmode="email" placeholder="vous@entreprise.com" maxlength="254" [attr.aria-invalid]="fieldError('email')" [attr.aria-describedby]="fieldError('email') ? 'email-error' : null" /></div>@if (fieldError('email')) { <p class="field-error" id="email-error">Indiquez une adresse email valide.</p> }</div>
+              }
+              @if (mode() !== 'forgot') {
+                <div class="field"><div class="label-row"><label for="password">{{ mode() === 'reset' ? 'Nouveau mot de passe' : 'Mot de passe' }}</label>@if (mode() === 'login') { <a routerLink="/auth/forgot-password">Mot de passe oublié ?</a> }</div><div class="input-wrap" [class.invalid]="fieldError('password')"><app-icon name="lock" [size]="18" /><input id="password" formControlName="password" [type]="showPassword() ? 'text' : 'password'" [autocomplete]="mode() === 'login' ? 'current-password' : 'new-password'" [placeholder]="mode() === 'login' ? 'Votre mot de passe' : 'Choisissez un mot de passe'" (input)="passwordValue.set(form.controls.password.value)" [attr.aria-invalid]="fieldError('password')" [attr.aria-describedby]="mode() === 'login' ? (fieldError('password') ? 'password-error' : null) : 'password-rules'" /><button class="password-toggle" type="button" (click)="showPassword.set(!showPassword())" [attr.aria-label]="showPassword() ? 'Masquer le mot de passe' : 'Afficher le mot de passe'" [attr.aria-pressed]="showPassword()"><app-icon [name]="showPassword() ? 'eyeOff' : 'eye'" [size]="18" /></button></div>
+                  @if (mode() === 'login' && fieldError('password')) { <p class="field-error" id="password-error">Saisissez votre mot de passe.</p> }
+                  @if (mode() !== 'login') { <div class="password-rules" id="password-rules">@for (rule of passwordRules(); track rule.label) { <span [class.valid]="rule.valid"><app-icon name="check" [size]="13" />{{ rule.label }}</span> }</div> }
+                </div>
+              }
+              @if (error() && !socialFailure()) { <div class="feedback error" role="alert"><app-icon name="alert" [size]="18" /><p>{{ error() }}</p></div> }
+              <button class="primary-button w-full" [class.login-button]="mode() === 'login'" type="submit" [disabled]="!!busy()">@if (busy() === 'email') { <app-icon name="loader" class="spin" /> }{{ busy() === 'email' ? 'Un petit instant…' : mode() === 'register' ? 'Créer mon compte' : mode() === 'forgot' ? 'Recevoir le lien' : mode() === 'reset' ? 'Enregistrer mon mot de passe' : 'Retrouver mon espace' }}</button>
+            </form>
+          }
+          @if (mode() === 'forgot' || mode() === 'reset') { <a class="back-link" routerLink="/auth/login">Revenir à la connexion</a> }
+          @if (mode() === 'login' || mode() === 'register') { <p class="form-reassurance"><app-icon name="shield" [size]="15" />Votre espace de travail, en toute confidentialité.</p> }
+        }
+        @if (confirmationEmail() && error()) { <div class="feedback error" role="alert">{{ error() }}</div> }
+      </div>
+      <footer class="form-footer"><span>© {{ 2026 }} MeshX</span><span>Pensé pour avancer ensemble.</span></footer>
+    </section>
+    <app-workspace-preview />
+  </main>
+</div>
