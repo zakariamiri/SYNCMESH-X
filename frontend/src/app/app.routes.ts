@@ -10,5 +10,6 @@ export const routes: Routes = [
   { path: 'auth/callback', title: 'Connexion en cours · MeshX', loadComponent: () => import('./features/auth/auth-callback').then(m => m.AuthCallback) },
   { path: 'workspace', title: 'Mon espace · MeshX', canActivate: [authGuard], loadComponent: () => import('./features/workspace/workspace-page').then(m => m.WorkspacePage) },
   { path: 'meetings', title: 'Réunions · MeshX', canActivate: [authGuard], loadComponent: () => import('./features/meetings/meetings-page').then(m => m.MeetingsPage) },
+  { path: 'documents', title: 'Documents · MeshX', canActivate: [authGuard], loadComponent: () => import('./features/documents/documents-page').then(m => m.DocumentsPage) },
   { path: '**', redirectTo: 'auth/login' }
 ];

@@ -1,11 +1,11 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AuthService, authErrorMessage } from '../../core/auth/auth.service';
 import { Brand } from '../../shared/brand';
 import { Icon } from '../../shared/icon';
 import { WorkspaceApi, WorkspaceProfile } from '../../core/workspace/workspace-api';
 @Component({
-  selector: 'app-workspace-page', imports: [Brand, Icon], templateUrl: './workspace-page.html', styleUrl: './workspace-page.css'
+  selector: 'app-workspace-page', imports: [Brand, Icon, RouterLink], templateUrl: './workspace-page.html', styleUrl: './workspace-page.css'
 })
 export class WorkspacePage {
   readonly auth = inject(AuthService);

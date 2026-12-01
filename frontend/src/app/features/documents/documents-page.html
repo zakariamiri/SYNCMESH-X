@@ -1,0 +1,115 @@
+<div class="documents-shell">
+  <header class="documents-sidebar">
+    <a class="sidebar-logo" routerLink="/workspace" aria-label="MeshX, mon espace">
+      <img src="/brand/meshx-logo.png" alt="" width="174" height="174" />
+    </a>
+    <nav aria-label="Navigation principale">
+      <a routerLink="/workspace"><app-icon name="dashboard" [size]="18" /> Mon espace</a>
+      <a routerLink="/documents" aria-current="page"><app-icon name="document" [size]="18" /> Documents</a>
+    </nav>
+  </header>
+
+  <main id="documents-main">
+    <header class="page-heading">
+      <div class="heading-title">
+        <app-icon name="document" [size]="34" />
+        <div>
+          <h1>Documents</h1>
+          <p>Brouillons enregistrés dans ce navigateur</p>
+        </div>
+      </div>
+      <div class="heading-actions">
+        <label class="search-field">
+          <app-icon name="search" [size]="18" />
+          <input type="search" aria-label="Rechercher un document" placeholder="Rechercher un document…"
+            [ngModel]="query()" (ngModelChange)="query.set($event)" />
+        </label>
+        <button class="primary-button" type="button" (click)="open()" [disabled]="editing()">
+          <app-icon name="plus" [size]="17" /> Nouveau document
+        </button>
+      </div>
+    </header>
+
+    @if (storageError()) {
+      <div class="feedback error" role="alert">{{ storageError() }}</div>
+    }
+
+    <div class="documents-layout">
+      <section class="document-panel library" aria-labelledby="draft-list-title">
+        <div class="panel-bar">
+          <h2 id="draft-list-title">Mes brouillons</h2>
+          <span class="draft-count" aria-label="Nombre de brouillons affichés">{{ visibleDrafts().length }}</span>
+        </div>
+
+        @if (visibleDrafts().length) {
+          <ul class="drafts">
+            @for (draft of visibleDrafts(); track draft.id) {
+              <li>
+                <button type="button" (click)="select(draft)" [attr.aria-pressed]="activeId() === draft.id" [disabled]="editing()"
+                  [draggable]="!editing()" (dragstart)="startDrag($event, draft)" (dragend)="endDrag()">
+                  <span class="document-icon"><app-icon name="document" [size]="20" /></span>
+                  <span class="draft-label">
+                    <strong>{{ draft.title }}</strong>
+                    @if (draft.content.trim()) { <span>{{ draft.content }}</span> }
+                  </span>
+                </button>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="library-empty">{{ query().trim() ? 'Aucun document trouvé.' : 'Aucun brouillon enregistré.' }}</p>
+        }
+      </section>
+
+      <div class="preview-area" [class.drop-ready]="draggingDraft()" [class.drop-active]="overPreview()"
+        (dragover)="allowDrop($event)" (dragleave)="leavePreview($event)" (drop)="dropDraft($event)">
+      @if (editing()) {
+        <form class="document-panel detail-panel" aria-labelledby="editor-title" (ngSubmit)="save()">
+          <div class="panel-bar">
+            <span class="document-icon"><app-icon name="document" [size]="20" /></span>
+            <h2 id="editor-title">{{ activeId() === null ? 'Nouveau document' : 'Modifier le brouillon' }}</h2>
+          </div>
+          <div class="editor">
+            <label for="document-title">Titre</label>
+            <input id="document-title" name="title" required maxlength="255" [ngModel]="title()" (ngModelChange)="title.set($event)" />
+            <label for="document-content">Contenu</label>
+            <textarea id="document-content" name="content" rows="10" [ngModel]="content()" (ngModelChange)="content.set($event)"></textarea>
+          </div>
+          <div class="panel-footer">
+            <button class="secondary-button" type="button" (click)="editing.set(false)">Annuler</button>
+            <button class="primary-button" type="submit" [disabled]="!title().trim()">Enregistrer le brouillon</button>
+          </div>
+        </form>
+      } @else if (selected(); as draft) {
+        <article class="document-panel detail-panel" aria-labelledby="draft-title">
+          <div class="panel-bar">
+            <span class="document-icon"><app-icon name="document" [size]="20" /></span>
+            <h2 id="draft-title">{{ draft.title }}</h2>
+            <button class="secondary-button edit-button" type="button" (click)="open(draft)">Modifier</button>
+          </div>
+          <div class="document-content">
+            @if (draft.content.trim()) {
+              <p class="preserved-text">{{ draft.content }}</p>
+            } @else {
+              <p>Ce brouillon est vide.</p>
+            }
+          </div>
+          <div class="panel-footer local-status">
+            <app-icon name="circleCheck" [size]="16" /> Enregistré dans ce navigateur
+          </div>
+        </article>
+      } @else {
+        <section class="document-panel detail-panel empty-detail" aria-labelledby="empty-title">
+          <span class="document-icon"><app-icon name="document" [size]="28" /></span>
+          <h2 id="empty-title">{{ drafts().length ? 'Sélectionnez un brouillon' : 'Créez votre premier document' }}</h2>
+          @if (drafts().length) {
+            <p>Cliquez sur un brouillon ou faites-le glisser ici.</p>
+          } @else {
+            <p>Cliquez sur « Nouveau document » pour commencer.</p>
+          }
+        </section>
+      }
+      </div>
+    </div>
+  </main>
+</div>

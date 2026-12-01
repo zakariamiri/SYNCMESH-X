@@ -1,6 +1,7 @@
 <div class="account-shell">
   <header class="account-header"><app-brand /><button class="logout-button" (click)="logout()" [disabled]="busy()"><app-icon name="logout" [size]="17" />{{ busy() ? 'Déconnexion…' : 'Se déconnecter' }}</button></header>
   <main>
+    <a class="primary-button" routerLink="/documents"><app-icon name="document" [size]="18" /> Ouvrir les documents</a>
     <div class="welcome-copy"><span class="account-eyebrow">BIENVENUE DANS LE COLLECTIF</span><h1>Bonjour, {{ firstName() }}.<br /><span>Faites comme chez vous.</span></h1><p>Les bonnes idées commencent avec les bonnes personnes.<br />Heureux de vous compter parmi nous.</p></div>
     @if (error()) { <div class="feedback error" role="alert">{{ error() }}</div> }
     @if (profileLoading()) { <div class="feedback success" role="status"><app-icon name="loader" class="spin" />Chargement de votre profil…</div> }
