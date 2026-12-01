@@ -1,0 +1,103 @@
+@startuml
+left to right direction
+title SyncMesh X — diagramme de cas d'utilisation
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+actor "Utilisateur" as User
+actor "Administrateur\nd'espace" as Admin
+actor "Collaborateur" as Collaborator
+actor "Invité" as Guest
+actor "Keycloak" as Keycloak
+actor "Service e-mail" as Mail
+actor "Modèles IA\n(LLM / Whisper)" as AI
+actor "Microsoft Teams" as Teams
+actor "Google Meet" as Meet
+actor "Zoom" as Zoom
+
+User <|-- Admin
+User <|-- Collaborator
+User <|-- Guest
+
+rectangle "SyncMesh X" {
+  usecase "S'authentifier" as UCAuth
+  usecase "Gérer son profil" as UCProfile
+  usecase "Créer un espace" as UCWorkspaceCreate
+  usecase "Gérer les membres\net leurs rôles" as UCMembers
+  usecase "Inviter un membre" as UCInvite
+
+  usecase "Créer / gérer un projet" as UCProject
+  usecase "Gérer le tableau Kanban" as UCKanban
+  usecase "Créer / attribuer\nune tâche" as UCTask
+
+  usecase "Créer / organiser\nun document" as UCDocument
+  usecase "Éditer un document\nhors ligne" as UCOffline
+  usecase "Synchroniser les\nmodifications" as UCSync
+  usecase "Coéditer en temps réel" as UCCollab
+  usecase "Consulter l'historique\ndes versions" as UCHistory
+  usecase "Ajouter une note" as UCNote
+
+  usecase "Déposer / télécharger\nun fichier" as UCFile
+  usecase "Partager un fichier" as UCShare
+
+  usecase "Planifier une réunion" as UCMeeting
+  usecase "Ajouter un fournisseur\nde réunion" as UCAddProvider
+  usecase "Autoriser l'accès\nOAuth 2.0" as UCOAuth
+  usecase "Importer une réunion\nou un enregistrement" as UCImport
+  usecase "Gérer les participants" as UCParticipants
+  usecase "Rédiger / publier\nle compte rendu" as UCMinutes
+  usecase "Transcrire un enregistrement" as UCTranscribe
+
+  usecase "Recevoir une notification" as UCNotify
+  usecase "Marquer une notification\ncomme lue" as UCReadNotification
+  usecase "Générer un résumé\nou des actions" as UCAI
+}
+
+User --> UCAuth
+User --> UCProfile
+User --> UCWorkspaceCreate
+User --> UCProject
+User --> UCDocument
+User --> UCFile
+User --> UCMeeting
+User --> UCNotify
+User --> UCReadNotification
+
+Admin --> UCMembers
+Admin --> UCInvite
+Admin --> UCShare
+Admin --> UCParticipants
+Admin --> UCAddProvider
+Collaborator --> UCKanban
+Collaborator --> UCTask
+Collaborator --> UCOffline
+Collaborator --> UCCollab
+Collaborator --> UCHistory
+Collaborator --> UCNote
+Collaborator --> UCMinutes
+Collaborator --> UCAI
+Collaborator --> UCImport
+Guest --> UCDocument
+Guest --> UCCollab
+
+UCAuth --> Keycloak
+UCInvite .> Mail : <<include>>
+UCNotify --> Mail
+UCOffline .> UCSync : <<include>>
+UCCollab .> UCSync : <<include>>
+UCProject .> UCKanban : <<include>>
+UCKanban .> UCTask : <<include>>
+UCMeeting .> UCParticipants : <<include>>
+UCAddProvider .> UCOAuth : <<include>>
+UCImport .> UCTranscribe : <<extend>>
+UCMinutes .> UCTask : <<extend>>
+UCTranscribe --> AI
+UCAI --> AI
+UCMinutes .> UCTranscribe : <<extend>>
+UCOAuth --> Teams
+UCOAuth --> Meet
+UCOAuth --> Zoom
+UCImport --> Teams
+UCImport --> Meet
+UCImport --> Zoom
+@enduml

@@ -1,0 +1,42 @@
+@startuml
+title SyncMesh X — diagramme de déploiement
+skinparam linetype ortho
+
+node "Navigateur" {
+  artifact "Angular PWA"
+}
+
+node "Plateforme conteneurisée" {
+  node "API Gateway" as Gateway
+  node "Keycloak" as Keycloak
+  node "Services Spring Boot" {
+    component "Workspace"
+    component "Document"
+    component "Project"
+    component "File"
+    component "Meeting"
+    component "Notification"
+    component "AI"
+  }
+  node "Collaboration" {
+    component "Hocuspocus / Yjs"
+  }
+}
+
+database "PostgreSQL\nune base par service" as Postgres
+queue "RabbitMQ" as Rabbit
+database "Redis" as Redis
+cloud "MinIO" as MinIO
+cloud "Providers externes\nTeams · Meet · Zoom · LLM · Whisper" as External
+
+"Angular PWA" --> Gateway : HTTPS
+"Angular PWA" --> Keycloak : OIDC
+"Angular PWA" <--> "Hocuspocus / Yjs" : WSS
+Gateway --> "Services Spring Boot"
+"Services Spring Boot" --> Postgres
+"Services Spring Boot" --> Rabbit
+"Services Spring Boot" --> MinIO
+"Hocuspocus / Yjs" --> Redis
+Meeting --> External
+AI --> External
+@enduml

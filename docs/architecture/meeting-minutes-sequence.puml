@@ -1,0 +1,23 @@
+@startuml
+title Génération d'un compte rendu de réunion
+autonumber
+actor Utilisateur as User
+participant "Meeting service" as Meeting
+database MinIO
+queue RabbitMQ
+participant "AI service" as AI
+database PostgreSQL as DB
+participant "Notification service" as Notification
+
+User -> Meeting : Importer un enregistrement
+Meeting -> MinIO : Stocker le fichier
+Meeting -> RabbitMQ : Publier RecordingUploaded
+RabbitMQ -> AI : Demander transcription et résumé
+AI -> AI : Transcrire si nécessaire\nGénérer le compte rendu
+AI -> RabbitMQ : Publier MinutesGenerated
+RabbitMQ -> Meeting : Transmettre le résultat
+Meeting -> DB : Enregistrer le compte rendu
+Meeting -> RabbitMQ : Publier MinutesPublished
+RabbitMQ -> Notification : Informer l'utilisateur
+Notification -> User : Notification disponible
+@enduml

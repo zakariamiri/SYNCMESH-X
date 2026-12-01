@@ -1,0 +1,20 @@
+@startuml
+title Connexion à un fournisseur et import d'une réunion
+autonumber
+actor Administrateur as Admin
+participant "Client Angular" as Client
+participant "Meeting service" as Meeting
+participant "Teams / Meet / Zoom" as Provider
+database PostgreSQL as DB
+
+Admin -> Client : Ajouter un fournisseur
+Client -> Meeting : Démarrer la connexion OAuth 2.0
+Meeting -> Provider : Rediriger pour autorisation
+Provider -> Meeting : Code d'autorisation
+Meeting -> Provider : Échanger contre un jeton
+Meeting -> DB : Enregistrer la connexion chiffrée
+Admin -> Client : Importer une réunion / un enregistrement
+Client -> Meeting : Demander l'import
+Meeting -> Provider : Lire les données autorisées
+Meeting -> DB : Enregistrer la réunion importée
+@enduml

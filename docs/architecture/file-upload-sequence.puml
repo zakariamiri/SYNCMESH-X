@@ -1,0 +1,29 @@
+@startuml
+title Upload et partage d'un fichier
+autonumber
+actor Utilisateur as User
+actor "Utilisateur destinataire" as Recipient
+participant "Client Angular" as Client
+participant "API Gateway" as Gateway
+participant "File service" as File
+cloud MinIO
+database PostgreSQL as DB
+queue RabbitMQ
+participant "Notification service" as Notification
+
+User -> Client : Sélectionner un fichier
+Client -> Gateway : POST /files (métadonnées)
+Gateway -> File : Valider le type et la taille
+File --> Gateway : Retourner une URL d'upload
+Gateway --> Client : Retourner une URL d'upload
+Client -> MinIO : Envoyer le fichier
+Client -> Gateway : Confirmer l'upload
+Gateway -> File : Créer le fichier partagé
+File -> DB : Enregistrer les métadonnées
+
+opt fichier partagé avec un destinataire
+  File -> RabbitMQ : Publier FileShared
+  RabbitMQ -> Notification : Transmettre l'événement
+  Notification -> Recipient : Notifier le partage
+end
+@enduml

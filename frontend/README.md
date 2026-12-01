@@ -82,7 +82,7 @@ Workspace Service valide maintenant les JWT Supabase (issuer, signature, audienc
 
 Le backend est désormais implémenté dans `../workspace-service/workspace-service` : validation JWT Supabase, profil personnel authentifié, migration Flyway du schéma `workspace`. Voir son README pour la connexion à PostgreSQL Supabase.
 
-Au lancement du frontend, le proxy de développement transmet `/api/**` à `http://localhost:8086`. Après connexion, la page protégée synchronise le profil via `POST /api/workspace/me`, avec le Bearer Supabase. Si le backend est indisponible, le compte reste connecté et un message permet de réessayer ; aucune synchronisation n’est affichée comme réussie à tort.
+Au lancement du frontend, le proxy de développement transmet `/api/**` au gateway `http://localhost:8087`. Le gateway route les appels Workspace et Meetings vers leurs services respectifs. Après connexion, la page protégée synchronise le profil via `POST /api/workspace/me`, avec le Bearer Supabase. Si le backend est indisponible, le compte reste connecté et un message permet de réessayer ; aucune synchronisation n’est affichée comme réussie à tort.
 
 Pour un déploiement derrière Gateway (route ajoutée sur le port 8087), configurer `apiBaseUrl` dans `public/app-config.json`, ou servir les API sous la même origine. La base utilisée est celle du projet Supabase ; H2 ne sert qu’aux tests backend.
 

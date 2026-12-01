@@ -1,0 +1,16 @@
+@startuml
+title Coédition d'un document en temps réel
+autonumber
+actor Collaborateur as User
+participant "Client Angular" as Client
+participant "Collaboration\nYjs / Hocuspocus" as Sync
+participant "Document service" as Document
+database PostgreSQL as DB
+
+User -> Client : Modifier le document
+Client -> Sync : Envoyer une mise à jour CRDT
+Sync -> Sync : Fusionner les modifications
+Sync -> Client : Diffuser aux autres collaborateurs
+Sync -> Document : Sauvegarder un snapshot
+Document -> DB : Enregistrer la version
+@enduml

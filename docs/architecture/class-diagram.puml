@@ -1,0 +1,300 @@
+@startuml
+title SyncMesh X — diagramme de classes métier
+hide circle
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+
+package "Workspace service" {
+  class Workspace {
+    +UUID id
+    +String name
+    +String description
+    +WorkspaceVisibility visibility
+    +Instant createdAt
+  }
+
+  class Member {
+    +UUID userId
+    +String displayName
+    +String email
+    +MemberRole role
+    +MemberStatus status
+    +Instant joinedAt
+  }
+
+  enum MemberRole {
+    OWNER
+    ADMIN
+    MEMBER
+    GUEST
+  }
+  enum MemberStatus {
+    INVITED
+    ACTIVE
+    SUSPENDED
+  }
+  enum WorkspaceVisibility {
+    PRIVATE
+    ORGANIZATION
+  }
+}
+
+package "Project service" {
+  class Project {
+    +UUID id
+    +UUID workspaceId
+    +String name
+    +String description
+    +ProjectStatus status
+    +Instant createdAt
+  }
+
+  class KanbanColumn {
+    +UUID id
+    +String name
+    +int position
+    +int wipLimit
+  }
+
+  class Task {
+    +UUID id
+    +String title
+    +String description
+    +TaskStatus status
+    +TaskPriority priority
+    +Instant dueAt
+    +int position
+  }
+
+  enum ProjectStatus {
+    PLANNED
+    ACTIVE
+    ARCHIVED
+  }
+  enum TaskStatus {
+    TODO
+    IN_PROGRESS
+    DONE
+    CANCELLED
+  }
+  enum TaskPriority {
+    LOW
+    MEDIUM
+    HIGH
+    URGENT
+  }
+}
+
+package "Document service" {
+  class Document {
+    +UUID id
+    +UUID workspaceId
+    +String title
+    +DocumentState state
+    +Instant updatedAt
+  }
+
+  class DocumentVersion {
+    +UUID id
+    +int versionNumber
+    +String contentRef
+    +UUID authorId
+    +Instant createdAt
+  }
+
+  class Note {
+    +UUID id
+    +String body
+    +UUID authorId
+    +Instant createdAt
+  }
+
+  enum DocumentState {
+    DRAFT
+    PUBLISHED
+    ARCHIVED
+  }
+}
+
+package "Sync / collaboration" {
+  class CollaborationSession {
+    +UUID id
+    +UUID documentId
+    +Instant startedAt
+    +Instant lastActivityAt
+  }
+
+  class Presence {
+    +UUID userId
+    +String cursorPosition
+    +Instant lastSeenAt
+  }
+
+  class CrdtUpdate {
+    +UUID id
+    +long sequence
+    +Binary payload
+    +Instant receivedAt
+  }
+
+  class Snapshot {
+    +UUID id
+    +long sequence
+    +String stateRef
+    +Instant createdAt
+  }
+}
+
+package "File service" {
+  class StoredFile {
+    +UUID id
+    +UUID workspaceId
+    +String filename
+    +String contentType
+    +long sizeBytes
+    +String objectKey
+    +UUID uploadedBy
+    +Instant uploadedAt
+  }
+
+  class FileShare {
+    +UUID id
+    +String accessToken
+    +Instant expiresAt
+    +int maxDownloads
+  }
+}
+
+package "Meeting service" {
+  class ProviderConnection {
+    +UUID id
+    +UUID workspaceId
+    +UUID connectedBy
+    +MeetingProvider provider
+    +String externalAccountId
+    +ConnectionStatus status
+    +Instant connectedAt
+    +Instant expiresAt
+  }
+
+  class ExternalMeeting {
+    +UUID id
+    +String providerMeetingId
+    +String joinUrl
+    +String recordingUrl
+    +Instant importedAt
+  }
+
+  class Meeting {
+    +UUID id
+    +UUID workspaceId
+    +String title
+    +Instant startsAt
+    +Instant endsAt
+    +MeetingStatus status
+  }
+
+  class Participant {
+    +UUID userId
+    +AttendanceStatus attendance
+  }
+
+  class Minutes {
+    +UUID id
+    +String content
+    +Instant publishedAt
+  }
+
+  class Recording {
+    +UUID id
+    +String objectKey
+    +String transcriptRef
+  }
+
+  enum MeetingProvider {
+    MICROSOFT_TEAMS
+    GOOGLE_MEET
+    ZOOM
+  }
+  enum ConnectionStatus {
+    ACTIVE
+    EXPIRED
+    REVOKED
+    ERROR
+  }
+  enum MeetingStatus {
+    SCHEDULED
+    IN_PROGRESS
+    COMPLETED
+    CANCELLED
+  }
+  enum AttendanceStatus {
+    INVITED
+    ACCEPTED
+    DECLINED
+    ATTENDED
+  }
+}
+
+package "Notification service" {
+  class Notification {
+    +UUID id
+    +UUID recipientId
+    +NotificationType type
+    +String payload
+    +NotificationStatus status
+    +Instant createdAt
+    +Instant readAt
+  }
+  enum NotificationType {
+    INVITATION
+    MENTION
+    TASK_ASSIGNED
+    DOCUMENT_SHARED
+    MEETING_REMINDER
+  }
+  enum NotificationStatus {
+    PENDING
+    SENT
+    READ
+    FAILED
+  }
+}
+
+
+Workspace "1" *-- "0..*" Member
+Workspace "1" -- "0..*" Project : contains >
+Workspace "1" -- "0..*" Document : owns >
+Workspace "1" -- "0..*" StoredFile : stores >
+Workspace "1" -- "0..*" ProviderConnection : connects >
+Workspace "1" -- "0..*" Meeting : schedules >
+
+Project "1" *-- "1..*" KanbanColumn
+KanbanColumn "1" *-- "0..*" Task
+Task "0..*" --> "0..1" Member : assigneeId
+
+Document "1" *-- "1..*" DocumentVersion
+Document "1" *-- "0..*" Note
+Document "1" -- "0..1" CollaborationSession : live editing
+CollaborationSession "1" *-- "0..*" Presence
+CollaborationSession "1" *-- "0..*" CrdtUpdate
+CollaborationSession "1" *-- "0..*" Snapshot
+
+StoredFile "1" *-- "0..*" FileShare
+Meeting "1" *-- "0..*" Participant
+Meeting "1" *-- "0..1" Minutes
+Meeting "1" *-- "0..*" Recording
+ProviderConnection "1" -- "0..*" ExternalMeeting : imports >
+ExternalMeeting "0..1" --> "1" Meeting : creates / links >
+ExternalMeeting "0..*" --> "0..*" Recording : provides >
+Minutes ..> Task : creates action item
+
+Notification ..> Member : recipientId
+Notification ..> Workspace : relates to
+
+note bottom
+  Service ownership is indicated by packages. Cross-package links are
+  logical references/events (typically UUIDs), not ORM relationships.
+  Authentication and identity remain owned by Keycloak.
+end note
+@enduml

@@ -1,0 +1,138 @@
+<div class="meetings-shell">
+  <header class="meetings-header">
+    <app-brand />
+    <nav aria-label="Navigation principale"><a routerLink="/workspace">Mon espace</a><span class="current-page"><app-icon name="calendar" [size]="16" />Réunions</span></nav>
+    <button class="logout-button" type="button" (click)="logout()" [disabled]="logoutBusy()"><app-icon name="logout" [size]="17" />{{ logoutBusy() ? 'Déconnexion…' : 'Se déconnecter' }}</button>
+  </header>
+
+  <main>
+    <section class="page-intro">
+      <span class="eyebrow"><span class="eyebrow-line"></span>VOTRE ESPACE DE TRAVAIL</span>
+      <div class="intro-row">
+        <div><h1>Des idées qui se <span>rencontrent.</span></h1><p>Connectez Google Meet, puis créez une réunion de test depuis votre compte.</p></div>
+        <div class="intro-mark" aria-hidden="true"><app-icon name="calendar" [size]="28" /></div>
+      </div>
+    </section>
+
+    @if (error()) { <div class="feedback error" role="alert"><app-icon name="alert" [size]="17" /><p>{{ error() }}</p></div> }
+    @if (notice()) { <div class="feedback success" role="status"><app-icon name="circleCheck" [size]="17" /><p>{{ notice() }}</p></div> }
+
+    <div class="content-grid">
+      <!-- <section class="panel connection-panel" aria-labelledby="connection-title">
+        <div class="panel-heading"><div><span class="panel-kicker">ÉTAPE 01</span><h2 id="connection-title">Relier Google Meet</h2></div><span class="google-mark" aria-label="Google">G</span></div>
+        <p class="panel-copy">Autorisez MeshX à créer un espace Google Meet au nom de votre compte. Vous pourrez ensuite partager son lien.</p>
+
+        <div class="connection-state" [class.is-connected]="connected() === true" [class.is-disconnected]="connected() === false">
+          <span class="state-indicator"><app-icon [name]="connected() ? 'circleCheck' : 'cloud'" [size]="19" /></span>
+          <div><strong>{{ checkingConnection() ? 'Vérification en cours…' : connected() ? 'Google est connecté' : connected() === false ? 'Google n’est pas encore connecté' : 'Statut indisponible' }}</strong><small>{{ auth.user()?.email }}</small></div>
+          @if (connected() === true) { <span class="state-pill">ACTIF</span> }
+        </div>
+
+        <div class="connection-actions">
+          @if (connected() === true) {
+            <button class="secondary-button" type="button" (click)="refreshConnection()" [disabled]="checkingConnection()"><app-icon name="checks" [size]="17" />Actualiser le statut</button>
+          } @else {
+            <button class="primary-button connect-button" type="button" (click)="connectGoogle()" [disabled]="connectBusy() || checkingConnection()">
+              @if (connectBusy()) { <app-icon name="loader" class="spin" [size]="17" /> } @else { <span class="button-google">G</span> }
+              {{ connectBusy() ? 'Ouverture de Google…' : 'Connecter Google' }}
+            </button>
+            @if (connected() === null) { <button class="text-button" type="button" (click)="refreshConnection()">Réessayer</button> }
+          }
+        </div>
+        <div class="privacy-note"><app-icon name="lock" [size]="16" /><span>Votre jeton Google est conservé de façon chiffrée.</span></div>
+      </section> -->
+
+      <!-- <section class="panel create-panel" aria-labelledby="create-title">
+        <div class="panel-heading"><div><span class="panel-kicker">ÉTAPE 02</span><h2 id="create-title">Créer une réunion</h2></div><span class="step-number">02</span></div>
+        <p class="panel-copy">Créez un espace Meet et récupérez son lien. Le nom ci-dessous sert à retrouver la réunion dans MeshX.</p>
+
+        <div class="create-summary"><span class="create-summary-icon"><app-icon name="calendar" [size]="20" /></span><p>Renseignez le projet, le nom et l’heure de début dans un formulaire guidé.</p></div>
+        <button class="primary-button submit-button" type="button" (click)="openCreateModal()" ><app-icon name="plus" [size]="18" />Créer une réunion</button>
+        @if (connected() !== true) { <p class="form-hint">Connectez d’abord votre compte Google pour continuer.</p> }
+      </section> -->
+    </div>
+
+    @if (createModalOpen()) {
+      <div class="modal-backdrop" (click)="closeCreateModal()" (keydown.escape)="closeCreateModal()">
+        <section class="create-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" (click)="$event.stopPropagation()">
+          <header class="modal-heading"><div><span class="panel-kicker">NOUVELLE RÉUNION · ÉTAPE {{ createStep() }} SUR 3</span><h2 id="modal-title">{{ createStep() === 1 ? 'Connecter Google Meet' : createStep() === 2 ? 'Détails de la réunion' : 'Date et heure' }}</h2></div><button class="modal-close" type="button" aria-label="Fermer" (click)="closeCreateModal()" [disabled]="createBusy()">×</button></header>
+          <div class="step-track three-steps" aria-label="Progression"><span [class.active]="createStep() >= 1"></span><span [class.active]="createStep() >= 2"></span><span [class.active]="createStep() >= 3"></span></div>
+          @if (error()) { <div class="feedback error modal-error" role="alert"><app-icon name="alert" [size]="17" /><p>{{ error() }}</p></div> }
+          @if (createStep() === 1) {
+            <div class="provider-step"><div class="provider-step-mark">G</div><div class="provider-step-copy"><strong>{{ checkingConnection() ? 'Vérification en cours…' : connected() ? 'Google Meet est connecté' : 'Connectez votre compte Google' }}</strong><p>MeshX utilisera ce compte pour créer vos espaces Google Meet.</p></div></div>
+            @if (connected() !== true) { <button class="secondary-button provider-connect" type="button" (click)="connectGoogle()" [disabled]="connectBusy() || checkingConnection()"><span class="button-google">G</span>{{ connectBusy() ? 'Ouverture de Google…' : 'Connecter Google' }}</button> }
+            <div class="modal-actions"><span></span><button class="primary-button" type="button" (click)="nextCreateStep()" [disabled]="connected() !== true">Continuer <app-icon name="chevron" [size]="16" /></button></div>
+          } @else if (createStep() === 2) {
+            <form (ngSubmit)="nextCreateStep()">
+              <div class="field"><label for="project-id">Projet MeshX</label><input id="project-id" name="projectId" [ngModel]="projectId()" (ngModelChange)="projectId.set($event)" placeholder="UUID du projet dans votre plateforme" required autocomplete="off" /><small class="field-hint">Utilisez l’identifiant du projet créé dans MeshX.</small></div>
+              <div class="field"><label for="meeting-title">Nom dans MeshX</label><input id="meeting-title" name="title" [ngModel]="title()" (ngModelChange)="title.set($event)" placeholder="Ex. Point d’équipe" required maxlength="255" /></div>
+              <button class="primary-button submit-button" type="submit">Continuer <app-icon name="chevron" [size]="16" /></button>
+            </form>
+          } @else {
+            <form (ngSubmit)="createMeeting()">
+              <div class="field"><label for="meeting-start">Début de la réunion</label><input id="meeting-start" type="datetime-local" name="startsAt" [ngModel]="startsAt()" (ngModelChange)="startsAt.set($event)" required /><small class="field-hint">Cette date est enregistrée dans MeshX. Google Meet crée l’espace et son lien, sans événement d’agenda.</small></div>
+              <div class="modal-actions"><button class="secondary-button" type="button" (click)="previousCreateStep()">Retour</button><button class="primary-button" type="submit" [disabled]="createBusy()">@if (createBusy()) { <app-icon name="loader" class="spin" [size]="17" /> } Créer la réunion</button></div>
+            </form>
+          }
+        </section>
+      </div>
+    }
+
+    @if (meeting(); as created) {
+      <section class="result-panel" aria-live="polite">
+        <div class="result-icon"><app-icon [name]="created.joinUrl ? 'circleCheck' : 'calendar'" [size]="22" /></div>
+        <div class="result-content"><span class="panel-kicker">RÉUNION CRÉÉE · {{ created.status === 'PENDING_LINK' ? 'LIEN EN COURS' : 'PRÊTE À REJOINDRE' }}</span><h2>{{ created.title }}</h2><p>Projet <code>{{ created.projectId }}</code></p>
+          @if (created.joinUrl) { <a class="primary-button join-button" [href]="created.joinUrl" target="_blank" rel="noopener noreferrer">Rejoindre sur Google Meet <app-icon name="chevron" [size]="16" /></a> }
+          @else { <p class="pending-copy">Google prépare le lien vidéo. Cette étape peut prendre quelques instants.</p><button class="secondary-button" type="button" (click)="refreshMeeting(created.id)"><app-icon name="checks" [size]="16" />Vérifier le lien</button> }
+        </div>
+        <span class="result-provider">GOOGLE MEET</span>
+      </section>
+    }
+
+    <section class="meeting-history" aria-labelledby="meeting-history-title">
+    <div class="history-heading">
+  <div>
+    <span class="panel-kicker">VOTRE ESPACE</span>
+    <h2 id="meeting-history-title">Toutes vos réunions</h2>
+  </div>
+
+  <div class="buttons-container">
+    <button class="secondary-button refresh-list" type="button" (click)="getAllMeetings()" [disabled]="loadingMeetings()">
+      <app-icon name="checks" [size]="16" />Actualiser
+    </button>
+    <button class="primary-button submit-button" type="button" (click)="openCreateModal()" aria-label="Créer une réunion">
+      <app-icon name="plus" [size]="18" />
+    </button>
+  </div>
+</div>
+
+      @if (loadingMeetings() && meetings().length === 0) {
+        <div class="history-empty" role="status"><app-icon name="loader" class="spin" [size]="20" /><span>Chargement de vos réunions…</span></div>
+      } @else if (meetings().length === 0) {
+        <div class="history-empty"><span class="empty-icon"><app-icon name="calendar" [size]="22" /></span><div><strong>Aucune réunion pour le moment</strong><p>Les réunions que vous créez apparaîtront ici.</p></div></div>
+      } @else {
+        <div class="meeting-list">
+          @for (item of meetings(); track item.id) {
+            <article class="meeting-row">
+              <span class="meeting-icon"><app-icon name="calendar" [size]="19" /></span>
+              <div class="meeting-info">
+                <div class="meeting-title-line"><h3>{{ item.title }}</h3><span class="meeting-status" [class.pending]="item.status === 'PENDING_LINK'">{{ item.status === 'PENDING_LINK' ? 'Lien en préparation' : 'Créée' }}</span></div>
+                <p>Projet <code>{{ item.projectId }}</code></p>
+                <small>Créée le {{ formatCreatedAt(item.createdAt) }}</small>
+              </div>
+              <div class="meeting-row-action">
+                @if (item.joinUrl) {
+                  <a class="join-link" [href]="item.joinUrl" target="_blank" rel="noopener noreferrer">Rejoindre <app-icon name="chevron" [size]="15" /></a>
+                } @else {
+                  <button class="text-button" type="button" (click)="refreshMeeting(item.id)"><app-icon name="checks" [size]="15" />Vérifier le lien</button>
+                }
+              </div>
+            </article>
+          }
+        </div>
+      }
+    </section>
+    <p class="page-signature">Un espace à vous. Un monde à construire ensemble.</p>
+  </main>
+  <footer>© 2026 MeshX · L’espace du collectif.</footer>
+</div>

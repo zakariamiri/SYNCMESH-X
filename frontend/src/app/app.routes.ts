@@ -9,5 +9,6 @@ export const routes: Routes = [
   { path: 'auth/reset-password', title: 'Nouveau mot de passe · MeshX', loadComponent: () => import('./features/auth/auth-page').then(m => m.AuthPage), data: { mode: 'reset' } },
   { path: 'auth/callback', title: 'Connexion en cours · MeshX', loadComponent: () => import('./features/auth/auth-callback').then(m => m.AuthCallback) },
   { path: 'workspace', title: 'Mon espace · MeshX', canActivate: [authGuard], loadComponent: () => import('./features/workspace/workspace-page').then(m => m.WorkspacePage) },
+  { path: 'meetings', title: 'Réunions · MeshX', canActivate: [authGuard], loadComponent: () => import('./features/meetings/meetings-page').then(m => m.MeetingsPage) },
   { path: '**', redirectTo: 'auth/login' }
 ];

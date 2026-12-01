@@ -1,0 +1,30 @@
+@startuml
+title Gestion d'une tâche dans le Kanban
+autonumber
+actor Collaborateur as User
+actor "Utilisateur assigné" as Assignee
+participant "Client Angular" as Client
+participant "API Gateway" as Gateway
+participant "Project service" as Project
+database PostgreSQL as DB
+queue RabbitMQ
+participant "Notification service" as Notification
+
+User -> Client : Créer une tâche dans une colonne
+Client -> Gateway : POST /projects/{id}/tasks
+Gateway -> Project : Créer la tâche
+Project -> DB : Enregistrer (colonne, position, statut)
+Project --> Gateway : Retourner la tâche
+Gateway --> Client : Retourner la tâche
+
+User -> Client : Déplacer la tâche dans le Kanban
+Client -> Gateway : PATCH /tasks/{id}/position
+Gateway -> Project : Mettre à jour colonne et position
+Project -> DB : Enregistrer le nouvel état
+
+opt tâche attribuée ou terminée
+  Project -> RabbitMQ : Publier TaskUpdated
+  RabbitMQ -> Notification : Transmettre l'événement
+  Notification -> Assignee : Envoyer la notification
+end
+@enduml
