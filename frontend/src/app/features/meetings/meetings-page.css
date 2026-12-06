@@ -4,7 +4,11 @@
 
 .meetings-shell {
   min-height: 100dvh;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
 }
+.meetings-content { min-width: 0; }
+@media (max-width: 700px) { .meetings-shell { grid-template-columns: 1fr; } .meetings-content { padding-bottom: calc(64px + env(safe-area-inset-bottom)); } }
 
 .meetings-header {
   min-height: 104px;
@@ -231,6 +235,19 @@ h2 {
   background: #f8f7f1;
 }
 
+.google-connection-banner {
+  margin: 20px 0;
+}
+
+.google-connection-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.google-connection-banner .text-button {
+  white-space: nowrap;
+}
+
 .connection-state.is-connected {
   border-color: #d1dfcc;
   background: #f0f4eb;
@@ -337,6 +354,8 @@ h2 {
   font-size: .8125rem;
   font-weight: 750;
 }
+
+.button-google img { width: 16px; height: 16px; object-fit: contain; }
 
 .secondary-button,
 .text-button {
@@ -510,6 +529,8 @@ h2 {
   font-weight: 700;
 }
 
+.provider-step-mark img { width: 26px; height: 26px; object-fit: contain; }
+
 .provider-step-copy strong {
   color: #46533f;
   font-size: .8125rem;
@@ -635,6 +656,89 @@ h2 {
   color: #979a89;
   font-size: .625rem;
 }
+
+.provider-dropdown {
+  position: relative;
+}
+
+.provider-select,
+.provider-option {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 11px;
+  border: 1px solid #dcded3;
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: #fffefa;
+  color: #344b39;
+  font: inherit;
+  font-size: .8125rem;
+  text-align: left;
+}
+
+.provider-select {
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.provider-select app-icon {
+  margin-left: auto;
+  transform: rotate(90deg);
+}
+
+.provider-menu {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 5px);
+  right: 0;
+  left: 0;
+  overflow: hidden;
+  border: 1px solid #dcded3;
+  border-radius: 9px;
+  background: #fffefa;
+  box-shadow: 0 12px 28px #1c30201a;
+}
+
+.provider-option {
+  min-height: 48px;
+  border: 0;
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.provider-option + .provider-option {
+  border-top: 1px solid #eceee4;
+}
+
+.provider-option.selected { background: #f0f4e9; }
+.provider-option:disabled { color: #939889; cursor: not-allowed; }
+.provider-available,
+.provider-coming { margin-left: auto; font-size: .625rem; white-space: nowrap; }
+.provider-available { color: #52764b; }
+.provider-coming { color: #969a8d; }
+
+.provider-brand {
+  display: inline-grid;
+  flex: 0 0 26px;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border-radius: 7px;
+  font-family: Arial, sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.provider-brand img { width: 19px; height: 19px; object-fit: contain; }
+
+.google-brand { color: #4285f4; background: #f3f7ff; }
+.zoom-brand { color: #fff; background: #2d8cff; }
+.zoom-brand svg { width: 18px; height: 18px; fill: currentColor; }
+.teams-brand { grid-template-columns: repeat(2, 5px); grid-template-rows: repeat(2, 5px); gap: 2px; background: #f2f3fc; }
+.teams-brand i { width: 5px; height: 5px; background: #6264a7; }
+.teams-brand i:nth-child(2) { background: #8b8cc7; }
+.teams-brand i:nth-child(3) { background: #464775; }
 
 .submit-button {
   width: 100%;
@@ -892,9 +996,6 @@ h2 {
   background: #e4eddc;
 }
 
-.join-link app-icon {
-  transform: rotate(-90deg);
-}
 
 .page-signature {
   margin: 26px 0 0;

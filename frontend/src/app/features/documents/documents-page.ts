@@ -4,12 +4,13 @@ import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { DocumentDraft, DocumentDrafts } from '../../core/documents/document-drafts';
 import { Icon } from '../../shared/icon';
+import { Sidebar } from '../../shared/sidebar';
 
 const draftDragType = 'application/x-meshx-draft';
 
 @Component({
   selector: 'app-documents-page',
-  imports: [Icon, FormsModule, RouterLink],
+  imports: [Icon, FormsModule, Sidebar],
   templateUrl: './documents-page.html',
   styleUrl: './documents-page.css'
 })

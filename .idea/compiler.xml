@@ -20,8 +20,16 @@
         <module name="meeting-service" />
         <module name="workspace-service" />
         <module name="project-service" />
-        <module name="file-service" />
         <module name="notification-service" />
+      </profile>
+      <profile name="Annotation profile for file-service" enabled="true">
+        <sourceOutputDir name="target/generated-sources/annotations" />
+        <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
+        <outputRelativeToContentRoot value="true" />
+        <processorPath useClasspath="false">
+          <entry name="$MAVEN_REPOSITORY$/org/projectlombok/lombok/1.18.48/lombok-1.18.48.jar" />
+        </processorPath>
+        <module name="file-service" />
         <module name="document-service" />
       </profile>
     </annotationProcessing>

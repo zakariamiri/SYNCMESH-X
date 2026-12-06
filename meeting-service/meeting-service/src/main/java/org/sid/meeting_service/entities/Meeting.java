@@ -1,14 +1,10 @@
 package org.sid.meeting_service.entities;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import org.sid.meeting_service.enums.MeetingProvider;
 
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.UUID;
 
 @Entity
@@ -37,6 +33,9 @@ public class Meeting {
     private String status;
     @Column(name = "created_at", nullable = false)
     private OffsetDateTime createdAt;
+
+    @OneToMany(mappedBy = "meetingId", cascade = CascadeType.ALL, orphanRemoval = true,fetch = FetchType.EAGER)
+    private List<MeetingParticipant> participants = new java.util.ArrayList<>();
 
     protected Meeting() {}
 
@@ -67,5 +66,8 @@ public class Meeting {
     public String getJoinUrl() { return joinUrl; }
     public String getStatus() { return status; }
     public OffsetDateTime getCreatedAt() { return createdAt; }
+    public void addParticipant(String email, String displayName) {
+        participants.add(new MeetingParticipant(email, displayName, this));
+    }
     public void complete(String resolvedJoinUrl) { this.joinUrl = resolvedJoinUrl; this.status = "CREATED"; }
 }

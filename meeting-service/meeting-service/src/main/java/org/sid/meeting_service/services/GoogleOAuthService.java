@@ -12,6 +12,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.util.UriComponentsBuilder;
@@ -79,16 +80,21 @@ public class GoogleOAuthService {
         states.delete(pending);
         if (pending.getExpiresAt().isBefore(OffsetDateTime.now()))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "OAuth state is invalid or expired");
-        TokenResponse tokens = http.post().uri("https://oauth2.googleapis.com/token")
-                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
-                .body("code=" + enc(code) + "&client_id=" + enc(clientId) + "&client_secret=" + enc(clientSecret)
-                        + "&redirect_uri=" + enc(redirectUri) + "&grant_type=authorization_code")
-                .retrieve().body(TokenResponse.class);
+        TokenResponse tokens;
+        try {
+            tokens = http.post().uri("https://oauth2.googleapis.com/token")
+                    .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                    .body("code=" + enc(code) + "&client_id=" + enc(clientId) + "&client_secret=" + enc(clientSecret)
+                            + "&redirect_uri=" + enc(redirectUri) + "&grant_type=authorization_code")
+                    .retrieve().body(TokenResponse.class);
+        } catch (RestClientResponseException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                    "Google OAuth authorization code could not be exchanged. Restart Google sign-in and approve access.");
+        }
         String refreshToken = tokens == null ? null : tokens.refreshToken();
         if (refreshToken == null || refreshToken.isBlank()) {
-            GoogleConnection previous = connections.findById(pending.getUserId()).orElse(null);
-            if (previous == null) throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Google did not return a refresh token; reconnect with consent");
-            refreshToken = decrypt(previous.getEncryptedRefreshToken());
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                    "Google n'a pas fourni de nouveau jeton de renouvellement. Révoquez l'accès MeshX dans votre compte Google, puis reconnectez-le.");
         }
         connections.save(new GoogleConnection(pending.getUserId(), encrypt(refreshToken), OffsetDateTime.now()));
     }
@@ -97,12 +103,23 @@ public class GoogleOAuthService {
         ensureConfigured();
         GoogleConnection connection = connections.findById(userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.PRECONDITION_REQUIRED, "Connect a Google account before creating meetings"));
-        TokenResponse result = http.post().uri("https://oauth2.googleapis.com/token")
-                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
-                .body("client_id=" + enc(clientId) + "&client_secret=" + enc(clientSecret)
-                        + "&refresh_token=" + enc(decrypt(connection.getEncryptedRefreshToken()))
-                        + "&grant_type=refresh_token")
-                .retrieve().body(TokenResponse.class);
+        TokenResponse result;
+        try {
+            result = http.post().uri("https://oauth2.googleapis.com/token")
+                    .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                    .body("client_id=" + enc(clientId) + "&client_secret=" + enc(clientSecret)
+                            + "&refresh_token=" + enc(decrypt(connection.getEncryptedRefreshToken()))
+                            + "&grant_type=refresh_token")
+                    .retrieve().body(TokenResponse.class);
+        } catch (RestClientResponseException ex) {
+            if (ex.getResponseBodyAsString().contains("invalid_grant")) {
+                connections.delete(connection);
+                throw new ResponseStatusException(HttpStatus.PRECONDITION_REQUIRED,
+                        "Votre connexion Google a expiré ou a été révoquée. Reconnectez votre compte Google pour continuer.");
+            }
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                    "Google n'a pas accepté le renouvellement du jeton. Réessayez ou reconnectez votre compte.");
+        }
         String token = result == null ? null : result.accessToken();
         if (token == null) throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Google token refresh failed");
         return token;

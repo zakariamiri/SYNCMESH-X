@@ -4,8 +4,9 @@ import { AuthService, authErrorMessage } from '../../core/auth/auth.service';
 import { Brand } from '../../shared/brand';
 import { Icon } from '../../shared/icon';
 import { WorkspaceApi, WorkspaceProfile } from '../../core/workspace/workspace-api';
+import { Sidebar } from '../../shared/sidebar';
 @Component({
-  selector: 'app-workspace-page', imports: [Brand, Icon, RouterLink], templateUrl: './workspace-page.html', styleUrl: './workspace-page.css'
+  selector: 'app-workspace-page', imports: [Brand, Icon, RouterLink, Sidebar], templateUrl: './workspace-page.html', styleUrl: './workspace-page.css'
 })
 export class WorkspacePage {
   readonly auth = inject(AuthService);

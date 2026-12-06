@@ -1,6 +1,7 @@
 package org.sid.workspace_service.service;
 
 import java.util.UUID;
+import java.util.List;
 import org.sid.workspace_service.dto.AuthenticatedUser;
 import org.sid.workspace_service.dto.ProfileResponse;
 import org.sid.workspace_service.exception.ProfileNotFoundException;
@@ -10,6 +11,8 @@ import org.sid.workspace_service.repository.ProfileRepository;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -41,5 +44,14 @@ public class ProfileService {
         return repository.findById(userId)
                 .map(ProfileMapper::toResponse)
                 .orElseThrow(ProfileNotFoundException::new);
+    }
+
+    public List<ProfileResponse> search(String query) {
+        String term = query == null ? "" : query.trim();
+        if (term.length() < 2) return List.of();
+        return repository.findByDisplayNameContainingIgnoreCaseOrEmailContainingIgnoreCase(
+                        term, term, PageRequest.of(0, 20, Sort.by("displayName").ascending()))
+                .map(ProfileMapper::toResponse)
+                .toList();
     }
 }

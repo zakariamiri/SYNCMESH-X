@@ -2,8 +2,8 @@ import { Component, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService, authErrorMessage } from '../../core/auth/auth.service';
-import { Brand } from '../../shared/brand';
 import { Icon } from '../../shared/icon';
+import { Sidebar } from '../../shared/sidebar';
 
 interface MeetingResult {
   id: string;
@@ -20,7 +20,7 @@ interface MeetingResult {
 
 @Component({
   selector: 'app-meetings-page',
-  imports: [Brand, Icon, FormsModule, RouterLink],
+  imports: [Icon, FormsModule, Sidebar, RouterLink],
   templateUrl: './meetings-page.html',
   styleUrl: './meetings-page.css'
 })
@@ -37,6 +37,8 @@ export class MeetingsPage {
   readonly notice = signal('');
   readonly meeting = signal<MeetingResult | null>(null);
   readonly projectId = signal('');
+  readonly meetingProvider = signal<'GOOGLE_MEET' | 'TEAMS' | 'ZOOM'>('GOOGLE_MEET');
+  readonly providerMenuOpen = signal(false);
   readonly createModalOpen = signal(false);
   readonly createStep = signal(1);
   readonly startsAt = signal(defaultStartTime());
@@ -122,8 +124,20 @@ export class MeetingsPage {
   openCreateModal(): void {
     this.error.set('');
     this.createStep.set(1);
+    this.meetingProvider.set('GOOGLE_MEET');
+    this.providerMenuOpen.set(false);
     this.startsAt.set(defaultStartTime());
     this.createModalOpen.set(true);
+  }
+
+  selectMeetingProvider(provider: 'GOOGLE_MEET' | 'TEAMS' | 'ZOOM'): void {
+    if (provider !== 'GOOGLE_MEET') return;
+    this.meetingProvider.set(provider);
+    this.providerMenuOpen.set(false);
+  }
+
+  toggleProviderMenu(): void {
+    this.providerMenuOpen.update(open => !open);
   }
 
   closeCreateModal(): void {

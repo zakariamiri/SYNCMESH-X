@@ -1,1 +1,234 @@
-:host{display:block}.account-shell{min-height:100dvh}.account-header{min-height:110px;display:flex;justify-content:space-between;align-items:center;padding:10px 5%;border-bottom:1px solid #e3e5d9}.logout-button{display:flex;align-items:center;gap:9px;border:1px solid #d7decc;background:#f3f4eb;border-radius:8px;padding:11px 16px;font-size:.8125rem;color:#476343}.logout-button:hover{background:#e4eada}main{max-width:760px;margin:65px auto 80px;padding:0 26px}.account-eyebrow{font-size:.625rem;letter-spacing:.17em;color:#9c784d}h1{font-family:var(--font-display);font-size:clamp(2rem,4vw,3.1rem);font-weight:500;letter-spacing:-.06em;line-height:1.2;margin:20px 0}h1 span{color:#7f8c68}.welcome-copy>p{font-size:1rem;color:#828773;line-height:1.7}.account-card{margin-top:40px;border:1px solid #dce1d1;background:#fffef8;border-radius:16px;box-shadow:0 6px 28px #374d2606;overflow:hidden}.card-heading{padding:28px;display:flex;align-items:center;gap:15px;border-bottom:1px solid #e6e8dc}.profile-avatar{width:58px;height:58px;display:grid;place-items:center;border-radius:14px;background:#e9d3ac;color:#826a42;font-size:1.2rem}.card-heading h2{font-size:1.1rem;font-weight:550;margin:0 0 6px}.connected-label{display:flex;align-items:center;gap:5px;color:#6b8555;font-size:.75rem}.account-label{margin-left:auto;font-size:.5625rem;letter-spacing:.12em;color:#939b80}dl{margin:0;padding:8px 28px}dl>div{display:flex;justify-content:space-between;gap:24px;padding:22px 0;border-bottom:1px solid #eeefe4}dl>div:last-child{border:0}dt{display:flex;gap:10px;align-items:center;font-size:.875rem;color:#899276}dd{margin:0;color:#3d5238;font-size:.875rem;overflow-wrap:anywhere;text-align:right}.account-note{display:flex;gap:12px;align-items:flex-start;padding:18px 28px;background:#f2f4e9;color:#879374}.account-note p{font-size:.75rem;line-height:1.6;margin:0}.account-note app-icon{margin-top:2px}.account-signature{color:#8f987d;font-size:.8125rem;text-align:center;margin-top:30px}footer{text-align:center;padding:0 20px 30px;color:#a0a58f;font-size:.6875rem}@media(max-width:600px){.account-header{padding:4px 20px;min-height:94px}.logout-button{font-size:.75rem;padding:10px}.account-label{display:none}main{margin-top:45px}.card-heading{padding:22px}dl{padding:8px 22px}dl>div{flex-direction:column;gap:10px}dd{text-align:left;padding-left:28px}}
+:host {
+    display: block
+}
+
+.account-shell {
+    min-height: 100dvh;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr)
+}
+
+.account-content {
+    min-width: 0
+}
+
+.account-header {
+    min-height: 110px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 5%;
+    border-bottom: 1px solid #e3e5d9
+}
+
+.logout-button {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    border: 1px solid #d7decc;
+    background: #f3f4eb;
+    border-radius: 8px;
+    padding: 11px 16px;
+    font-size: .8125rem;
+    color: #476343
+}
+
+.logout-button:hover {
+    background: #e4eada
+}
+
+main {
+    width: 100%;
+    max-width: none;
+    margin: 65px 0 80px;
+    padding: 0 26px;
+    box-sizing: border-box
+}
+
+.account-eyebrow {
+    font-size: .625rem;
+    letter-spacing: .17em;
+    color: #9c784d
+}
+
+h1 {
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 4vw, 3.1rem);
+    font-weight: 500;
+    letter-spacing: -.06em;
+    line-height: 1.2;
+    margin: 20px 0
+}
+
+h1 span {
+    color: #7f8c68
+}
+
+.welcome-copy>p {
+    font-size: 1rem;
+    color: #828773;
+    line-height: 1.7
+}
+
+.account-card {
+    margin-top: 40px;
+    border: 1px solid #dce1d1;
+    background: #fffef8;
+    border-radius: 16px;
+    box-shadow: 0 6px 28px #374d2606;
+    overflow: hidden
+}
+
+.card-heading {
+    padding: 28px;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    border-bottom: 1px solid #e6e8dc
+}
+
+.profile-avatar {
+    width: 58px;
+    height: 58px;
+    display: grid;
+    place-items: center;
+    border-radius: 14px;
+    background: #e9d3ac;
+    color: #826a42;
+    font-size: 1.2rem
+}
+
+.card-heading h2 {
+    font-size: 1.1rem;
+    font-weight: 550;
+    margin: 0 0 6px
+}
+
+.connected-label {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    color: #6b8555;
+    font-size: .75rem
+}
+
+.account-label {
+    margin-left: auto;
+    font-size: .5625rem;
+    letter-spacing: .12em;
+    color: #939b80
+}
+
+dl {
+    margin: 0;
+    padding: 8px 28px
+}
+
+dl>div {
+    display: flex;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 22px 0;
+    border-bottom: 1px solid #eeefe4
+}
+
+dl>div:last-child {
+    border: 0
+}
+
+dt {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    font-size: .875rem;
+    color: #899276
+}
+
+dd {
+    margin: 0;
+    color: #3d5238;
+    font-size: .875rem;
+    overflow-wrap: anywhere;
+    text-align: right
+}
+
+.account-note {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    padding: 18px 28px;
+    background: #f2f4e9;
+    color: #879374
+}
+
+.account-note p {
+    font-size: .75rem;
+    line-height: 1.6;
+    margin: 0
+}
+
+.account-note app-icon {
+    margin-top: 2px
+}
+
+.account-signature {
+    color: #8f987d;
+    font-size: .8125rem;
+    text-align: center;
+    margin-top: 30px
+}
+
+footer {
+    text-align: center;
+    padding: 0 20px 30px;
+    color: #a0a58f;
+    font-size: .6875rem
+}
+
+@media(max-width:700px) {
+    .account-shell {
+        grid-template-columns: 1fr
+    }
+
+    .account-content {
+        padding-bottom: calc(64px + env(safe-area-inset-bottom))
+    }
+}
+
+@media(max-width:600px) {
+    .account-header {
+        padding: 4px 20px;
+        min-height: 94px
+    }
+
+    .logout-button {
+        font-size: .75rem;
+        padding: 10px
+    }
+
+    .account-label {
+        display: none
+    }
+
+    main {
+        margin-top: 45px
+    }
+
+    .card-heading {
+        padding: 22px
+    }
+
+    dl {
+        padding: 8px 22px
+    }
+
+    dl>div {
+        flex-direction: column;
+        gap: 10px
+    }
+
+    dd {
+        text-align: left;
+        padding-left: 28px
+    }
+}
