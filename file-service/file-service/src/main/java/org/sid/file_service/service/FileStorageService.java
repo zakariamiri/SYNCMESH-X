@@ -55,6 +55,10 @@ public class FileStorageService {
     }
 
     public UploadResult upload(UUID owner, MultipartFile file) {
+        return upload(owner, null, file);
+    }
+
+    public UploadResult upload(UUID owner, UUID projectId, MultipartFile file) {
         if (file.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "File is empty");
         }
@@ -78,7 +82,11 @@ public class FileStorageService {
         }
 
         try {
-            repository.insert(id, owner, bucket, filename, size);
+            if (projectId == null) {
+                repository.insert(id, owner, bucket, filename, size);
+            } else {
+                repository.insertProject(id, owner, projectId, bucket, filename, size);
+            }
         } catch (DataAccessException exception) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
                     "File content stored, but metadata persistence failed for " + id, exception);
@@ -87,7 +95,14 @@ public class FileStorageService {
     }
 
     public List<UploadResult> list(UUID owner) {
-        var accessible = metadata().accessibleFiles(owner, bucket);
+        return listFiles(metadata().accessibleFiles(owner, bucket));
+    }
+
+    public List<UploadResult> listProject(UUID owner, UUID projectId) {
+        return listFiles(metadata().projectFiles(owner, projectId, bucket));
+    }
+
+    private List<UploadResult> listFiles(List<FileMetadataRepository.AccessibleFile> accessible) {
         MinioClient client = client();
         List<UploadResult> files = new ArrayList<>();
 
@@ -102,7 +117,7 @@ public class FileStorageService {
                 try {
                     var metadata = client.statObject(StatObjectArgs.builder().bucket(bucket).object(key).build());
                     files.add(new UploadResult(file.id(),
-                            decodeFilename(metadata.headers().get(FILENAME_HEADER), key), metadata.size(),
+                            file.filename() == null ? decodeFilename(metadata.headers().get(FILENAME_HEADER), key) : file.filename(), metadata.size(),
                             metadata.lastModified().toInstant(), file.shared()));
                 } catch (ErrorResponseException exception) {
                     if (!isMissingObject(exception)) {
@@ -120,6 +135,18 @@ public class FileStorageService {
         if (!metadata().canRead(id, owner, bucket)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "File not found");
         }
+        return readFile(id);
+    }
+
+    public Download downloadProject(UUID projectId, UUID id) {
+        String filename = metadata().projectFilename(id, projectId, bucket);
+        if (filename == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "File not found");
+        }
+        return new Download(filename, readFile(id).stream());
+    }
+
+    private Download readFile(UUID id) {
         String key = id.toString();
         MinioClient client = client();
         try {
@@ -170,6 +197,10 @@ public class FileStorageService {
 
     public synchronized void moveToTrash(UUID owner, UUID id) {
         requireOwner(owner, id);
+        trashFile(id);
+    }
+
+    private void trashFile(UUID id) {
         MinioClient client = client();
         String key = id.toString();
         try {
@@ -193,7 +224,20 @@ public class FileStorageService {
     }
 
     public List<TrashEntry> listTrash(UUID owner) {
-        Set<String> owned = new HashSet<>(metadata().ownedKeys(owner, bucket));
+        return trashEntries(new HashSet<>(metadata().ownedKeys(owner, bucket)), Map.of());
+    }
+
+    public List<TrashEntry> listProjectTrash(UUID owner, UUID project) {
+        Map<String, String> filenames = new java.util.HashMap<>();
+        for (var file : metadata().projectFiles(owner, project, bucket)) {
+            if (!file.shared()) {
+                filenames.put(file.id().toString(), file.filename());
+            }
+        }
+        return trashEntries(filenames.keySet(), filenames);
+    }
+
+    private List<TrashEntry> trashEntries(Set<String> owned, Map<String, String> filenames) {
         MinioClient client = client();
         List<TrashEntry> entries = new ArrayList<>();
         try {
@@ -211,7 +255,7 @@ public class FileStorageService {
                 } catch (ErrorResponseException exception) {
                     if (!isMissingObject(exception)) throw exception;
                 }
-                entries.add(new TrashEntry(UUID.fromString(key), filename, size, marker.lastModified().toInstant()));
+                entries.add(new TrashEntry(UUID.fromString(key), filenames.getOrDefault(key, filename), size, marker.lastModified().toInstant()));
             }
             entries.sort(Comparator.comparing(TrashEntry::deletedAt).reversed());
             return entries;
@@ -222,6 +266,10 @@ public class FileStorageService {
 
     public synchronized void restore(UUID owner, UUID id) {
         requireOwner(owner, id);
+        restoreFile(id);
+    }
+
+    private void restoreFile(UUID id) {
         MinioClient client = client();
         String key = id.toString();
         try {
@@ -254,6 +302,38 @@ public class FileStorageService {
             remove(client, marker);
         } catch (MinioException exception) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Could not permanently delete the file", exception);
+        }
+    }
+
+    public synchronized void trashProjectFile(UUID owner, UUID project, UUID id) {
+        requireProjectOwner(owner, project, id);
+        trashFile(id);
+    }
+
+    public synchronized void restoreProjectFile(UUID owner, UUID project, UUID id) {
+        requireProjectOwner(owner, project, id);
+        restoreFile(id);
+    }
+
+    public synchronized void renameProjectFile(UUID owner, UUID project, UUID id, String filename) {
+        requireProjectOwner(owner, project, id);
+        String name = safeFilename(filename, "");
+        if (name.isBlank() || name.length() > 255) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid filename");
+        }
+        try {
+            if (exists(client(), TRASH_PREFIX + id) || !exists(client(), id.toString())) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "File not found");
+            }
+        } catch (MinioException exception) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Could not verify the stored file", exception);
+        }
+        metadata().renameProjectFile(id, owner, project, bucket, name);
+    }
+
+    private void requireProjectOwner(UUID owner, UUID project, UUID id) {
+        if (!metadata().ownsProjectFile(id, owner, project, bucket)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "File not found");
         }
     }
 

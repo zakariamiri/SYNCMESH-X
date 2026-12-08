@@ -177,3 +177,39 @@ h2 { font-size: 1.03rem; font-weight: 800; }
   .storage-total { display: none; }
   .stored-files:not(.as-list) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+.files-shell.project-files-shell { display: block; min-height: auto; padding-bottom: 0; }
+.project-files-shell .files-content { padding: 0 0 28px; }
+.project-files-shell .files-heading { margin-bottom: 16px; }
+.project-files-shell h1 { font-size: clamp(1.65rem, 3vw, 2rem); }
+.project-files-shell .categories { margin-bottom: 14px; }
+.project-files-shell .section-heading { margin-bottom: 8px; }
+.project-files-shell .upload-zone { margin-top: 14px; }
+
+.file-action-menu { position: relative; flex: none; }
+.file-action-menu summary {
+  display: grid; place-items: center; width: 34px; height: 34px; border-radius: 7px;
+  color: var(--color-forest); background: var(--files-sage); cursor: pointer; list-style: none;
+}
+.file-action-menu summary::-webkit-details-marker { display: none; }
+.file-action-panel {
+  position: absolute; top: calc(100% + 4px); right: 0; z-index: 2; min-width: max-content;
+  padding: 5px; background: var(--files-surface); border: 1px solid var(--files-line);
+  border-radius: 8px; box-shadow: 0 5px 14px #263a251a;
+}
+.file-action-panel button {
+  display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px;
+  border-radius: 5px; color: var(--color-forest); text-align: left; font-size: .85rem;
+}
+.file-action-panel button:hover, .file-action-panel button:focus-visible { background: var(--files-sage); }
+
+.project-files-shell .files-heading { margin-bottom: 24px; gap: 14px; }
+.project-files-shell h1 { font-size: clamp(1.5rem, 3vw, 1.8125rem); font-weight: 620; letter-spacing: -.95px; }
+.project-files-shell .files-heading-actions { gap: 10px; margin-inline-start: auto; justify-content: flex-end; }
+.project-files-shell .file-search { width: min(100%, 220px); border-radius: 6px; background: var(--files-surface); }
+.project-files-shell .file-search input { height: 34px; font-size: 12px; }
+.project-files-shell .new-button {
+  background: #ff4328; border-color: #ff4328; color: #fff; min-height: 36px;
+  border-radius: 6px; padding: 8px 13px; box-shadow: none; font-size: 12px; white-space: nowrap;
+}
+.project-files-shell .new-button:hover:not(:disabled) { background: #ed3b23; transform: none; box-shadow: none; }

@@ -1,12 +1,13 @@
 import { HttpErrorResponse, HttpEventType, HttpResponse } from '@angular/common/http';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { Subject, filter, firstValueFrom, takeUntil, tap } from 'rxjs';
 import { Icon } from '../../shared/icon';
 import { Sidebar } from '../../shared/sidebar';
 import { AuthService } from '../../core/auth/auth.service';
+import { ProjectContextStore } from '../projects/services/project-context.store';
 import { FileShare, FilesApi, StoredFile, TrashedFile } from './files-api';
 
 const maxFileSize = 10 * 1024 * 1024;
@@ -37,6 +38,8 @@ const previewFormats: Readonly<Record<string, { kind: 'image' | 'audio' | 'video
 const uploadErrors: Partial<Record<number, string>> = {
   400: 'Le fichier est vide ou invalide.',
   401: 'Votre session a expiré. Reconnectez-vous pour accéder à vos fichiers.',
+  403: 'Vous n’avez pas accès aux fichiers de ce projet.',
+  409: 'Ce projet est archivé.',
   413: 'Le fichier dépasse la limite de 10 Mo.',
   502: 'Le stockage a refusé le dépôt ou ne répond pas.',
   503: 'Le stockage des fichiers est indisponible ou en attente de configuration.'
@@ -44,13 +47,14 @@ const uploadErrors: Partial<Record<number, string>> = {
 
 @Component({
   selector: 'app-files-page',
-  imports: [DatePipe, Icon, Sidebar],
+  imports: [DatePipe, NgTemplateOutlet, Icon, Sidebar],
   providers: [FilesApi],
   templateUrl: './files-page.html',
   styleUrl: './files-page.css'
 })
 export class FilesPage {
   private readonly api = inject(FilesApi);
+  readonly projectContext = inject(ProjectContextStore, { optional: true });
   private readonly auth = inject(AuthService);
   private readonly lifetime = inject(DestroyRef);
   private readonly cancelUpload = new Subject<void>();
@@ -95,7 +99,7 @@ export class FilesPage {
   readonly view = signal<'grid' | 'list'>('grid');
   readonly sort = signal<'name' | 'size' | 'recent'>('recent');
   readonly categories = categories;
-  readonly storedSize = computed(() => this.files().reduce((total, file) => total + (file.shared ? 0 : file.size), 0));
+  readonly storedSize = computed(() => this.files().reduce((total, file) => total + (file.shared && !this.projectContext ? 0 : file.size), 0));
   readonly visibleTrash = computed(() => {
     const query = this.query().trim().toLocaleLowerCase('fr');
     return this.trashFiles().filter(file => file.originalFilename.toLocaleLowerCase('fr').includes(query) ||
@@ -104,7 +108,7 @@ export class FilesPage {
   readonly storageDetails = computed(() => {
     const totals = new Map<string, number>();
     for (const file of this.files()) {
-      if (file.shared) continue;
+      if (file.shared && !this.projectContext) continue;
       const tone = this.kind(file.originalFilename).tone;
       totals.set(tone, (totals.get(tone) ?? 0) + file.size);
     }
@@ -200,6 +204,40 @@ export class FilesPage {
     }
   }
 
+  readonly renameTarget = signal<StoredFile | null>(null);
+  readonly renaming = signal(false);
+  readonly renameError = signal('');
+
+  openRename(file: StoredFile, dialog: HTMLDialogElement, input: HTMLInputElement): void {
+    this.renameTarget.set(file);
+    this.renameError.set('');
+    input.value = file.originalFilename;
+    dialog.showModal();
+    input.select();
+  }
+
+  async renameFile(dialog: HTMLDialogElement, input: HTMLInputElement): Promise<void> {
+    const file = this.renameTarget();
+    if (!file || this.renaming()) return;
+    const filename = input.value.trim();
+    if (!filename) {
+      this.renameError.set('Saisissez un nom de fichier.');
+      return;
+    }
+    this.renaming.set(true);
+    this.renameError.set('');
+    try {
+      await firstValueFrom(this.api.rename(file.id, filename).pipe(takeUntilDestroyed(this.lifetime)), { defaultValue: null });
+      if (this.lifetime.destroyed) return;
+      dialog.close();
+      await this.loadFiles();
+    } catch (error) {
+      this.renameError.set(this.errorMessage(error, 'Impossible de renommer ce fichier.'));
+    } finally {
+      this.renaming.set(false);
+    }
+  }
+
   requestDeletion(file: StoredFile | TrashedFile, dialog: HTMLDialogElement, permanent = false): void {
     this.fileToDelete.set({ id: file.id, originalFilename: file.originalFilename, permanent });
     this.deleteError.set('');
@@ -225,7 +263,7 @@ export class FilesPage {
       }
       dialog.close();
     } catch (error) {
-      this.deleteError.set(error instanceof HttpErrorResponse && error.status === 409
+      this.deleteError.set(file.permanent && error instanceof HttpErrorResponse && error.status === 409
         ? 'La suppression définitive est indisponible pour ce fichier. Actualisez la corbeille.'
         : this.errorMessage(error, 'Impossible de supprimer ce fichier.'));
     } finally {

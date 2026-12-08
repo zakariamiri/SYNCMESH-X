@@ -7,7 +7,13 @@ import org.sid.file_service.repository.FileMetadataRepository.FileShare;
 import org.sid.file_service.service.FileStorageService;
 import org.sid.file_service.service.FileStorageService.UploadResult;
 import org.sid.file_service.service.FileStorageService.TrashEntry;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.InputStreamResource;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientResponseException;
+import org.springframework.web.client.RestClientException;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -18,6 +24,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -28,8 +35,97 @@ import org.springframework.web.multipart.MultipartFile;
 public class FileController {
     private final FileStorageService storage;
 
-    public FileController(FileStorageService storage) {
+    private final RestClient projects;
+
+    public FileController(FileStorageService storage,
+            @Value("${PROJECT_SERVICE_URL:http://localhost:8085}") String projectServiceUrl) {
         this.storage = storage;
+        var requestFactory = new SimpleClientHttpRequestFactory();
+        requestFactory.setConnectTimeout(3000);
+        requestFactory.setReadTimeout(5000);
+        this.projects = RestClient.builder().baseUrl(projectServiceUrl).requestFactory(requestFactory).build();
+    }
+
+    @GetMapping("/files/projects/{workspaceId}/{projectId}")
+    public List<UploadResult> projectFiles(@AuthenticationPrincipal Jwt user,
+            @PathVariable UUID workspaceId, @PathVariable UUID projectId) {
+        requireProject(user, workspaceId, projectId);
+        return storage.listProject(owner(user), projectId);
+    }
+
+    @PostMapping(path = "/files/projects/{workspaceId}/{projectId}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    public UploadResult uploadProjectFile(@AuthenticationPrincipal Jwt user, @PathVariable UUID workspaceId,
+            @PathVariable UUID projectId, @RequestParam("file") MultipartFile file) {
+        requireActiveProject(user, workspaceId, projectId);
+        return storage.upload(owner(user), projectId, file);
+    }
+
+    @GetMapping("/files/projects/{workspaceId}/{projectId}/{id}")
+    public ResponseEntity<InputStreamResource> downloadProjectFile(@AuthenticationPrincipal Jwt user,
+            @PathVariable UUID workspaceId, @PathVariable UUID projectId, @PathVariable UUID id) {
+        requireProject(user, workspaceId, projectId);
+        return attachment(storage.downloadProject(projectId, id));
+    }
+
+    @GetMapping("/files/projects/{workspaceId}/{projectId}/trash")
+    public List<TrashEntry> projectTrash(@AuthenticationPrincipal Jwt user,
+            @PathVariable UUID workspaceId, @PathVariable UUID projectId) {
+        requireProject(user, workspaceId, projectId);
+        return storage.listProjectTrash(owner(user), projectId);
+    }
+
+    @PatchMapping("/files/projects/{workspaceId}/{projectId}/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void renameProjectFile(@AuthenticationPrincipal Jwt user, @PathVariable UUID workspaceId,
+            @PathVariable UUID projectId, @PathVariable UUID id, @RequestParam String filename) {
+        requireActiveProject(user, workspaceId, projectId);
+        storage.renameProjectFile(owner(user), projectId, id, filename);
+    }
+
+    @DeleteMapping("/files/projects/{workspaceId}/{projectId}/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void trashProjectFile(@AuthenticationPrincipal Jwt user, @PathVariable UUID workspaceId,
+            @PathVariable UUID projectId, @PathVariable UUID id) {
+        requireActiveProject(user, workspaceId, projectId);
+        storage.trashProjectFile(owner(user), projectId, id);
+    }
+
+    @PostMapping("/files/projects/{workspaceId}/{projectId}/trash/{id}/restore")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void restoreProjectFile(@AuthenticationPrincipal Jwt user, @PathVariable UUID workspaceId,
+            @PathVariable UUID projectId, @PathVariable UUID id) {
+        requireActiveProject(user, workspaceId, projectId);
+        storage.restoreProjectFile(owner(user), projectId, id);
+    }
+
+    private void requireActiveProject(Jwt user, UUID workspaceId, UUID projectId) {
+        if (!"ACTIVE".equals(requireProject(user, workspaceId, projectId).status())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Project is not active");
+        }
+    }
+
+    private ProjectAccess requireProject(Jwt user, UUID workspaceId, UUID projectId) {
+        try {
+            var project = projects.get().uri("/api/workspaces/{workspaceId}/projects/{projectId}", workspaceId, projectId)
+                    .headers(headers -> headers.setBearerAuth(user.getTokenValue()))
+                    .retrieve().body(ProjectAccess.class);
+            if (project == null || project.status() == null) {
+                throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Project access could not be verified");
+            }
+            return project;
+        } catch (RestClientResponseException exception) {
+            int status = exception.getStatusCode().value();
+            if (status == 401 || status == 403 || status == 404) {
+                throw new ResponseStatusException(exception.getStatusCode(), "Project access denied");
+            }
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Project access could not be verified", exception);
+        } catch (RestClientException exception) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Project access could not be verified", exception);
+        }
+    }
+
+    private record ProjectAccess(String status) {
     }
 
     @PostMapping(path = "/files", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -86,7 +182,10 @@ public class FileController {
 
     @GetMapping("/files/{id}")
     public ResponseEntity<InputStreamResource> download(@AuthenticationPrincipal Jwt user, @PathVariable UUID id) {
-        var file = storage.download(owner(user), id);
+        return attachment(storage.download(owner(user), id));
+    }
+
+    private ResponseEntity<InputStreamResource> attachment(FileStorageService.Download file) {
         String attachment = ContentDisposition.attachment()
                 .filename(file.filename(), StandardCharsets.UTF_8)
                 .build().toString();
