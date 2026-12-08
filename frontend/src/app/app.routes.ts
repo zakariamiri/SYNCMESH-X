@@ -1,3 +1,4 @@
+import { provideHttpClient } from '@angular/common/http';
 import { Routes } from '@angular/router';
 import { authGuard, guestGuard } from './core/auth/auth.guards';
 import { workspaceContextGuard } from './core/workspace/workspace-context.guard';
@@ -16,5 +17,6 @@ export const routes: Routes = [
   
   { path: 'meetings', title: 'Réunions · MeshX', canActivate: [authGuard, workspaceContextGuard], loadComponent: () => import('./features/meetings/meetings-page').then(m => m.MeetingsPage) },
   { path: 'documents', title: 'Documents · MeshX', canActivate: [authGuard, workspaceContextGuard], loadComponent: () => import('./features/documents/documents-page').then(m => m.DocumentsPage) },
+  { path: 'files', title: 'Fichiers · MeshX', canActivate: [authGuard], providers: [provideHttpClient()], loadComponent: () => import('./features/files/files-page').then(m => m.FilesPage) },
   { path: '**', redirectTo: 'auth/login' }
 ];

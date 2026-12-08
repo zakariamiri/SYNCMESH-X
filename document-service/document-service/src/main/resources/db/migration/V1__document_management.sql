@@ -1,0 +1,19 @@
+BEGIN;
+
+CREATE SCHEMA IF NOT EXISTS document_schema;
+
+CREATE TABLE IF NOT EXISTS document_schema.documents (
+    id UUID PRIMARY KEY,
+    workspace_id UUID NOT NULL,
+    title VARCHAR(255) NOT NULL
+);
+
+ALTER TABLE document_schema.documents
+    ADD COLUMN IF NOT EXISTS project_id UUID,
+    ADD COLUMN IF NOT EXISTS content TEXT NOT NULL DEFAULT '',
+    ADD COLUMN IF NOT EXISTS archived_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS version BIGINT NOT NULL DEFAULT 0;
+
+ALTER TABLE document_schema.documents ENABLE ROW LEVEL SECURITY;
+
+COMMIT;

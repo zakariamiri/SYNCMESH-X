@@ -52,7 +52,7 @@
 
       <div class="preview-area" [class.drop-ready]="draggingDraft()" [class.drop-active]="overPreview()"
         (dragover)="allowDrop($event)" (dragleave)="leavePreview($event)" (drop)="dropDraft($event)">
-      @if (editing()) {
+      @if (editing() && !richEditing()) {
         <form class="document-panel detail-panel" aria-labelledby="editor-title" (ngSubmit)="save()">
           <div class="panel-bar">
             <span class="document-icon"><app-icon name="document" [size]="20" /></span>
@@ -63,6 +63,15 @@
             <input id="document-title" name="title" required maxlength="255" [ngModel]="title()" (ngModelChange)="title.set($event)" />
             <label for="document-content">Contenu</label>
             <textarea id="document-content" name="content" rows="10" [ngModel]="content()" (ngModelChange)="content.set($event)"></textarea>
+            <details>
+              <summary>Tester la création dans un espace partagé</summary>
+              <label for="access-workspace">UUID de l’espace</label>
+              <input id="access-workspace" name="testWorkspaceId" [ngModel]="testWorkspaceId()"
+                (ngModelChange)="testWorkspaceId.set($event)" />
+              <button class="secondary-button" type="button" (click)="testSharedCreation()"
+                [disabled]="testingAccess() || !title().trim()">Tester l’enregistrement du document</button>
+              @if (accessResult()) { <p role="status">{{ accessResult() }}</p> }
+            </details>
           </div>
           <div class="panel-footer">
             <button class="secondary-button" type="button" (click)="editing.set(false)">Annuler</button>
@@ -74,10 +83,22 @@
           <div class="panel-bar">
             <span class="document-icon"><app-icon name="document" [size]="20" /></span>
             <h2 id="draft-title">{{ draft.title }}</h2>
-            <button class="secondary-button edit-button" type="button" (click)="open(draft)">Modifier</button>
+            <button class="secondary-button edit-button" type="button" (click)="openRich(draft, richDialog, richEditor)">Modifier</button>
           </div>
-          <div class="document-content">
-            @if (draft.content.trim()) {
+          <div #savedBody class="document-content">
+            @if (savedOutline().length) {
+              <section class="saved-contents" aria-label="Table des matières">
+                <h3>Table des matières</h3>
+                @for (heading of savedOutline(); track $index) {
+                  <button type="button" [class.nested-heading]="heading.level > 2" (click)="jumpToHeading(savedBody, $index)">
+                    {{ heading.title || 'Titre sans texte' }}
+                  </button>
+                }
+              </section>
+            }
+            @if (draft.richHtml) {
+              <div class="rich-text preserved-text" [innerHTML]="draft.richHtml"></div>
+            } @else if (draft.content.trim()) {
               <p class="preserved-text">{{ draft.content }}</p>
             } @else {
               <p>Ce brouillon est vide.</p>
@@ -100,4 +121,198 @@
       }
       </div>
     </div>
-</section></app-dashboard-shell>
+
+
+  <dialog #richDialog class="rich-dialog" aria-labelledby="rich-title" (close)="closeRich()">
+    <form class="rich-workspace" (ngSubmit)="saveRich(richDialog, richEditor)">
+      <header class="rich-header">
+        <app-icon name="document" [size]="22" />
+        <h2 id="rich-title">Éditeur MeshX</h2>
+        <input name="richTitle" required maxlength="255" aria-label="Titre du document"
+          placeholder="Titre du document" [ngModel]="title()" (ngModelChange)="title.set($event)" />
+        <button class="secondary-button" type="button" (click)="richDialog.close()">Fermer</button>
+      </header>
+      <div>
+        <nav class="rich-tabs" aria-label="Commandes de l’éditeur">
+          <button type="button" [attr.aria-pressed]="editorTab() === 'format'" (click)="rememberInsertion(richEditor); editorTab.set('format')">Mise en forme</button>
+          <button type="button" [attr.aria-pressed]="editorTab() === 'insert'" (click)="rememberInsertion(richEditor); editorTab.set('insert')">Insertion</button>
+          <button type="button" [attr.aria-pressed]="editorTab() === 'references'" (click)="rememberInsertion(richEditor); editorTab.set('references')">Références</button>
+        </nav>
+        @if (editorTab() === 'format') {
+        <div class="rich-toolbar format-ribbon" role="group" aria-label="Mise en forme du contenu">
+          <div class="ribbon-group" role="group" aria-label="Historique">
+            <div class="ribbon-controls">
+              <button class="history-button" type="button" aria-label="Annuler la saisie" title="Annuler la saisie"
+                (mousedown)="$event.preventDefault()" (click)="format($event, richEditor, 'undo')"><span aria-hidden="true">↶</span></button>
+              <button class="history-button" type="button" aria-label="Rétablir la saisie" title="Rétablir la saisie"
+                (mousedown)="$event.preventDefault()" (click)="format($event, richEditor, 'redo')"><span aria-hidden="true">↷</span></button>
+            </div>
+            <span class="ribbon-caption" aria-hidden="true">Historique</span>
+          </div>
+          <div class="ribbon-group" role="group" aria-label="Caractères">
+            <div class="ribbon-character-controls">
+              <div class="ribbon-controls">
+                <select #fontFace aria-label="Police d’écriture" title="Police d’écriture"
+                  (focus)="rememberInsertion(richEditor)" (pointerdown)="rememberInsertion(richEditor)"
+                  (change)="formatCharacters(richEditor, 'fontName', fontFace.value); fontFace.value = ''">
+                  <option value="" disabled selected>Police</option>
+                  <option value="Arial">Arial</option>
+                  <option value="Georgia">Georgia</option>
+                  <option value="Verdana">Verdana</option>
+                  <option value="Times New Roman">Times New Roman</option>
+                  <option value="Courier New">Courier New</option>
+                </select>
+                <select #fontSize aria-label="Taille du texte" title="Taille du texte"
+                  (focus)="rememberInsertion(richEditor)" (pointerdown)="rememberInsertion(richEditor)"
+                  (change)="formatCharacters(richEditor, 'fontSize', fontSize.value); fontSize.value = ''">
+                  <option value="" disabled selected>Taille</option>
+                  @for (size of fontSizes; track size; let index = $index) {
+                    <option [value]="index + 1">{{ size }} px</option>
+                  }
+                </select>
+                <input #fontColor type="color" value="#214d3e" aria-label="Couleur du texte" title="Couleur du texte"
+                  (focus)="rememberInsertion(richEditor)" (pointerdown)="rememberInsertion(richEditor)"
+                  (change)="formatCharacters(richEditor, 'foreColor', fontColor.value)" />
+              </div>
+              <div class="ribbon-controls">
+              @for (tool of characterTools; track tool.command) {
+                <button class="ribbon-symbol" type="button" [attr.data-command]="tool.command"
+                  [attr.aria-label]="tool.label" [title]="tool.label"
+                  (mousedown)="$event.preventDefault()" (click)="format($event, richEditor, tool.command)">
+                  <span aria-hidden="true">{{ tool.symbol }}</span>
+                </button>
+              }
+              </div>
+            </div>
+            <span class="ribbon-caption" aria-hidden="true">Caractères</span>
+          </div>
+          <div class="ribbon-group" role="group" aria-label="Paragraphe">
+            <div class="ribbon-controls">
+              <button class="ribbon-symbol" type="button" title="Liste à puces" aria-label="Liste à puces"
+                (mousedown)="$event.preventDefault()" (click)="format($event, richEditor, 'insertUnorderedList')"><span aria-hidden="true">• ☰</span></button>
+              <button class="ribbon-symbol" type="button" title="Liste numérotée" aria-label="Liste numérotée"
+                (mousedown)="$event.preventDefault()" (click)="format($event, richEditor, 'insertOrderedList')"><span aria-hidden="true">1. ☰</span></button>
+              <button type="button" title="Effacer la mise en forme"
+                (mousedown)="$event.preventDefault()" (click)="format($event, richEditor, 'removeFormat')">Effacer le format</button>
+            </div>
+            <span class="ribbon-caption" aria-hidden="true">Paragraphe</span>
+          </div>
+          <div class="ribbon-group" role="group" aria-label="Styles">
+            <div class="ribbon-controls">
+              @for (style of paragraphStyles; track style.tag) {
+                <button class="ribbon-style" type="button" [attr.data-style]="style.tag"
+                  (mousedown)="$event.preventDefault()" (click)="format($event, richEditor, 'formatBlock', style.tag)">
+                  <span class="style-sample" aria-hidden="true">Aa</span>
+                  <span>{{ style.label }}</span>
+                </button>
+              }
+            </div>
+            <span class="ribbon-caption" aria-hidden="true">Styles</span>
+          </div>
+        </div>
+        } @else if (editorTab() === 'insert') {
+          <div class="rich-toolbar format-ribbon" role="group" aria-label="Insertion">
+            <div class="ribbon-group" role="group" aria-label="Tableaux">
+              <div class="ribbon-controls">
+                <label class="table-dimension">Lignes
+                  <input #tableRows class="reference-input" type="number" min="1" max="30" step="1" value="3"
+                    (focus)="rememberInsertion(richEditor)" (keydown.enter)="$event.preventDefault(); insertTable(richEditor, tableRows.valueAsNumber, tableColumns.valueAsNumber)" />
+                </label>
+                <label class="table-dimension">Colonnes
+                  <input #tableColumns class="reference-input" type="number" min="1" max="12" step="1" value="3"
+                    (focus)="rememberInsertion(richEditor)" (keydown.enter)="$event.preventDefault(); insertTable(richEditor, tableRows.valueAsNumber, tableColumns.valueAsNumber)" />
+                </label>
+                <button type="button" (mousedown)="$event.preventDefault()"
+                  (click)="insertTable(richEditor, tableRows.valueAsNumber, tableColumns.valueAsNumber)">Insérer le tableau</button>
+              </div>
+              <span class="ribbon-caption" aria-hidden="true">Tableaux</span>
+            </div>
+            <div class="ribbon-group" role="group" aria-label="Illustrations">
+              <div class="ribbon-controls">
+                <button type="button" (mousedown)="$event.preventDefault()" (click)="rememberInsertion(richEditor); imagePicker.click()">Image locale</button>
+                <input #imagePicker type="file" hidden accept="image/png,image/jpeg,image/webp,image/gif"
+                  (change)="insertImage(imagePicker, richEditor)" />
+                <input class="reference-input" name="imageUrl" type="text" inputmode="url" aria-label="Adresse de l’image"
+                  placeholder="Adresse de l’image…" [ngModel]="imageUrl()" (ngModelChange)="imageUrl.set($event)"
+                  (focus)="rememberInsertion(richEditor)" (keydown.enter)="$event.preventDefault(); insertImageFromUrl(richEditor)" />
+                <button type="button" (click)="insertImageFromUrl(richEditor)" [disabled]="!imageUrl().trim()">Insérer l’image</button>
+              </div>
+              <span class="ribbon-caption" aria-hidden="true">Illustrations</span>
+            </div>
+            <div class="ribbon-group" role="group" aria-label="Liens">
+              <div class="ribbon-controls">
+                <input class="reference-input" name="linkUrl" type="text" inputmode="url" aria-label="Adresse du lien"
+                  placeholder="https://…" [ngModel]="linkUrl()" (ngModelChange)="linkUrl.set($event)"
+                  (focus)="rememberInsertion(richEditor)" (keydown.enter)="$event.preventDefault(); insertLink(richEditor)" />
+                <button type="button" (click)="insertLink(richEditor)" [disabled]="!linkUrl().trim()">Insérer le lien</button>
+              </div>
+              <span class="ribbon-caption" aria-hidden="true">Liens</span>
+            </div>
+            <div class="ribbon-group" role="group" aria-label="Texte et symboles">
+              <div class="ribbon-controls">
+                <button type="button" (mousedown)="$event.preventDefault()" (click)="insertCurrentDate(richEditor)">Date</button>
+                <button type="button" (mousedown)="$event.preventDefault()" (click)="insertSeparator(richEditor)">Séparateur</button>
+                <select #symbolPicker class="reference-input" aria-label="Insérer un symbole"
+                  (focus)="rememberInsertion(richEditor)" (pointerdown)="rememberInsertion(richEditor)"
+                  (change)="insertTextElement(richEditor, symbolPicker.value); symbolPicker.value = ''">
+                  <option value="" disabled selected>Symboles</option>
+                  <option>©</option><option>€</option><option>§</option><option>°</option><option>±</option><option>π</option><option>✓</option>
+                </select>
+              </div>
+              <span class="ribbon-caption" aria-hidden="true">Texte et symboles</span>
+            </div>
+            @if (insertError()) { <p class="insert-error" role="alert">{{ insertError() }}</p> }
+          </div>
+        } @else {
+          <div class="rich-toolbar" role="group" aria-label="Références">
+            <button type="button" [attr.aria-pressed]="includeContents()" (click)="includeContents.set(!includeContents())">Table des matières dans l’aperçu</button>
+            <input class="reference-input" name="referenceText" aria-label="Texte de la citation"
+              placeholder="Auteur, année" [ngModel]="referenceText()" (ngModelChange)="referenceText.set($event)"
+              (keydown.enter)="$event.preventDefault(); insertCitation(richEditor)" />
+            <button type="button" (click)="insertCitation(richEditor)" [disabled]="!referenceText().trim()">Insérer la citation</button>
+          </div>
+        }
+      </div>
+      <div class="rich-body">
+        <nav class="rich-outline" aria-label="Plan du document">
+          <h3>Plan du document</h3>
+          @for (heading of outline(); track $index) {
+            <button type="button" [class.nested-heading]="heading.level > 2" (click)="jumpToHeading(richEditor, $index)">
+              {{ heading.title || 'Titre sans texte' }}
+            </button>
+          } @empty {
+            <p>Appliquez un style de titre pour l’ajouter au plan.</p>
+          }
+        </nav>
+        <div class="rich-desk" (scroll)="trackImageBounds()" (window:resize)="trackImageBounds()">
+          <div class="rich-paper" [style.min-height.mm]="pageCount() * 297"
+            (click)="$event.target === $event.currentTarget && richEditor.focus()">
+          <div #richEditor class="rich-text rich-sheet" contenteditable="true" role="textbox"
+            aria-label="Contenu du document" aria-multiline="true" (input)="updateRichPreview(richEditor)"
+            (click)="selectImage($event)"
+            (pointerup)="rememberInsertion(richEditor)" (keyup)="rememberInsertion(richEditor); trackImageBounds()"
+            (paste)="pasteText($event)" (drop)="$event.preventDefault()"></div>
+          </div>
+          @if (imageBounds(); as bounds) {
+            <div class="image-selection" [style.left.px]="bounds.left" [style.top.px]="bounds.top"
+              [style.width.px]="bounds.width" [style.height.px]="bounds.height">
+              @for (corner of imageCorners; track corner) {
+                <button type="button" class="image-handle" [attr.data-corner]="corner"
+                  [attr.tabindex]="corner === 'se' ? 0 : -1" aria-label="Redimensionner l’image"
+                  title="Faites glisser pour redimensionner"
+                  (pointerdown)="startImageResize($event)" (pointermove)="resizeImage($event, corner)"
+                  (lostpointercapture)="finishImageResize()" (keydown)="resizeImageWithKey($event)"></button>
+              }
+            </div>
+          }
+        </div>
+      </div>
+      @if (storageError() && richEditing()) { <p class="feedback error rich-error" role="alert">{{ storageError() }}</p> }
+      <div class="panel-footer">
+        <span class="rich-page-count">{{ pageCount() }} {{ pageCount() === 1 ? 'page' : 'pages' }} A4</span>
+        <span class="rich-word-count">{{ wordCount() }} {{ wordCount() === 1 ? 'mot' : 'mots' }}</span>
+        <button class="secondary-button" type="button" (click)="richDialog.close()">Annuler</button>
+        <button class="primary-button" type="submit" [disabled]="!title().trim()">Enregistrer le brouillon</button>
+      </div>
+    </form>
+  </dialog></section></app-dashboard-shell>

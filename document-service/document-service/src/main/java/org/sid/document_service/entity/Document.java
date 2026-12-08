@@ -6,7 +6,9 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 
+import java.time.Instant;
 import java.util.UUID;
 
 @Entity
@@ -23,12 +25,31 @@ public class Document {
     @Column(nullable = false)
     private String title;
 
+    @Column(name = "project_id")
+    private UUID projectId;
+
+    @Column(nullable = false, columnDefinition = "text")
+    private String content;
+
+    @Column(name = "archived_at")
+    private Instant archivedAt;
+
+    @Version
+    @Column(nullable = false)
+    private long version;
+
     protected Document() {
     }
 
     public Document(UUID workspaceId, String title) {
+        this(workspaceId, title, "", null);
+    }
+
+    public Document(UUID workspaceId, String title, String content, UUID projectId) {
         this.workspaceId = workspaceId;
         this.title = title;
+        this.content = content;
+        this.projectId = projectId;
     }
 
     public UUID getId() {
@@ -42,4 +63,13 @@ public class Document {
     public String getTitle() {
         return title;
     }
+
+    public UUID getProjectId() { return projectId; }
+    public String getContent() { return content; }
+    public Instant getArchivedAt() { return archivedAt; }
+
+    public void rename(String title) { this.title = title; }
+    public void edit(String content) { this.content = content; }
+    public void move(UUID projectId) { this.projectId = projectId; }
+    public void archive(Instant now) { if (archivedAt == null) archivedAt = now; }
 }

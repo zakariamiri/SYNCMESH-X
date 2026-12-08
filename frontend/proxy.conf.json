@@ -1,3 +1,14 @@
 {
+  "/api/documents": { "target": "http://127.0.0.1:8081", "secure": false, "changeOrigin": true },
+  "/api/files": {
+    "target": "http://127.0.0.1:8082",
+    "changeOrigin": true,
+    "pathRewrite": { "^/api/files": "/files" }
+  },
+  "/api/files/**": {
+    "target": "http://127.0.0.1:8082",
+    "changeOrigin": true,
+    "pathRewrite": { "^/api/files": "/files" }
+  },
   "/api/**": { "target": "http://localhost:8087", "secure": false, "changeOrigin": true }
 }

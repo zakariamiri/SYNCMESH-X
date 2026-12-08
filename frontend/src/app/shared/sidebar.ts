@@ -27,6 +27,7 @@ export class Sidebar {
   readonly navItems = [
     { path: '/workspaces', label: 'Mes espaces', icon: 'dashboard', exact: true },
     { path: '/documents', label: 'Documents', icon: 'document', exact: false },
+    { path: '/files', label: 'Fichiers', icon: 'folder', exact: false },
     { path: '/meetings', label: 'Réunions', icon: 'calendar', exact: false }
   ] as const;
 

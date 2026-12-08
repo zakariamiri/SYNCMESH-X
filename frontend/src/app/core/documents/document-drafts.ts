@@ -5,6 +5,8 @@ export interface DocumentDraft {
   id: string;
   title: string;
   content: string;
+  richHtml?: string;
+  includeContents?: boolean;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -16,7 +18,9 @@ export class DocumentDrafts {
     const drafts: unknown = JSON.parse(raw);
     if (!Array.isArray(drafts) || !drafts.every(draft =>
       draft && typeof draft.id === 'string' &&
-      typeof draft.title === 'string' && typeof draft.content === 'string'
+      typeof draft.title === 'string' && typeof draft.content === 'string' &&
+      (draft.richHtml === undefined || typeof draft.richHtml === 'string') &&
+      (draft.includeContents === undefined || typeof draft.includeContents === 'boolean')
     )) {
       throw new Error('Invalid draft storage');
     }

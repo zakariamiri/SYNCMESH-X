@@ -1,0 +1,316 @@
+<div class="files-shell">
+  <app-sidebar />
+
+  <main class="files-main">
+    <header class="files-toolbar">
+      <label class="file-search">
+        <app-icon name="search" [size]="18" />
+        <input #searchInput type="search" aria-label="Rechercher un fichier" placeholder="Rechercher un fichier…"
+          [value]="query()" (input)="query.set(searchInput.value)" />
+      </label>
+      @if (!loadingFiles() && !listError()) {
+        <span class="storage-total"><app-icon name="folder" [size]="16" /> {{ formatSize(storedSize()) }} stockés</span>
+      }
+    </header>
+
+    <div class="files-content">
+      <header class="files-heading">
+        <div>
+          <nav class="breadcrumbs" aria-label="Fil d’Ariane">Espace de travail <app-icon name="chevron" [size]="13" /> {{ showTrash() ? 'Corbeille' : 'Fichiers' }}</nav>
+          <h1>{{ showTrash() ? 'Corbeille' : 'Mes fichiers' }}</h1>
+        </div>
+        <div class="library-actions">
+          <button class="library-button" type="button" (click)="switchLibrary(!showTrash())">
+            <app-icon [name]="showTrash() ? 'folder' : 'trash'" [size]="18" />
+            {{ showTrash() ? 'Mes fichiers' : 'Corbeille' }}
+          </button>
+          @if (!showTrash()) {
+            <button class="primary-button new-button" type="button" (click)="fileInput.click()" [disabled]="uploading()">
+              <app-icon name="plus" [size]="18" /> Nouveau
+            </button>
+          }
+        </div>
+      </header>
+
+      @if (showTrash()) {
+        <section aria-labelledby="trash-title">
+          <div class="section-heading">
+            <h2 id="trash-title">Fichiers supprimés</h2>
+            <button type="button" class="refresh-button" aria-label="Actualiser la corbeille"
+              (click)="loadTrash()" [disabled]="loadingTrash() || restoringId() !== null">
+              <app-icon name="refresh" [size]="17" />
+            </button>
+          </div>
+          @if (trashError()) {
+            <p class="feedback error" role="alert">{{ trashError() }}</p>
+          }
+          @if (loadingTrash()) {
+            <p class="files-status" role="status">Chargement de la corbeille…</p>
+          } @else if (visibleTrash().length) {
+            <ul class="stored-files as-list">
+              @for (file of visibleTrash(); track file.id) {
+                <li class="file-card trash-card">
+                  <div class="file-preview" aria-hidden="true"><app-icon [name]="kind(file.originalFilename).icon" [size]="20" /></div>
+                  <div class="file-name">
+                    <strong [title]="file.originalFilename">{{ file.originalFilename }}</strong>
+                    <span>Supprimé le {{ file.deletedAt | date:'dd/MM/yyyy HH:mm' }}</span>
+                  </div>
+                  <div class="library-actions">
+                    <button class="library-button" type="button" (click)="restoreFile(file)"
+                      [disabled]="file.size === null || restoringId() !== null">
+                      {{ restoringId() === file.id ? 'Restauration…' : 'Restaurer' }}
+                    </button>
+                    <button class="library-button purge-button" type="button"
+                      (click)="requestDeletion(file, deleteDialog, true)" [disabled]="restoringId() !== null">
+                      Supprimer définitivement
+                    </button>
+                  </div>
+                </li>
+              }
+            </ul>
+          } @else if (!trashError()) {
+            <p class="files-status">{{ query() ? 'Aucun fichier ne correspond à la recherche.' : 'La corbeille est vide.' }}</p>
+          }
+        </section>
+      }
+
+      <div [hidden]="showTrash()">
+      <section class="categories" aria-labelledby="categories-title">
+        <div class="section-heading">
+          <h2 id="categories-title">Types de fichiers</h2>
+          @if (category()) {
+            <button class="text-button" type="button" (click)="category.set(null)">Tous les fichiers</button>
+          }
+        </div>
+        <div class="category-grid">
+          @for (item of categories; track item.tone) {
+            <button type="button" class="category-tile" [attr.data-tone]="item.tone"
+              [attr.aria-pressed]="category() === item.tone"
+              (click)="category.set(category() === item.tone ? null : item.tone)">
+              <span class="category-icon"><app-icon [name]="item.icon" [size]="18" /></span>
+              {{ item.label }}
+            </button>
+          }
+        </div>
+      </section>
+
+      <section class="file-library" aria-labelledby="stored-files-title">
+        <div class="section-heading">
+          <h2 id="stored-files-title">Fichiers déposés</h2>
+          <div class="file-controls">
+            <button type="button" class="library-button" [attr.aria-pressed]="sharedOnly()"
+              (click)="sharedOnly.set(!sharedOnly())">Partagés avec moi</button>
+            <select #sortControl aria-label="Trier les fichiers" [value]="sort()"
+              (change)="sort.set(sortControl.value === 'size' ? 'size' : sortControl.value === 'name' ? 'name' : 'recent')">
+              <option value="recent">Plus récents</option>
+              <option value="name">Nom</option>
+              <option value="size">Taille</option>
+            </select>
+            <div class="view-switch" role="group" aria-label="Affichage des fichiers">
+              <button type="button" aria-label="Grille" title="Grille" [attr.aria-pressed]="view() === 'grid'"
+                (click)="view.set('grid')"><app-icon name="grid" [size]="17" /></button>
+              <button type="button" aria-label="Liste" title="Liste" [attr.aria-pressed]="view() === 'list'"
+                (click)="view.set('list')"><app-icon name="list" [size]="17" /></button>
+            </div>
+            <button type="button" class="refresh-button" aria-label="Actualiser" title="Actualiser"
+              (click)="loadFiles()" [disabled]="loadingFiles() || uploading()">
+              <app-icon name="refresh" [size]="17" />
+            </button>
+          </div>
+        </div>
+
+        @if (loadingFiles()) {
+          <p class="files-status" role="status">Chargement des fichiers…</p>
+        } @else if (listError()) {
+          <p class="feedback error" role="alert"><app-icon name="alert" [size]="18" /> {{ listError() }}</p>
+        } @else if (!visibleFiles().length) {
+          <p class="files-status">{{ query() || category() ? 'Aucun fichier ne correspond à la recherche.' : sharedOnly() ? 'Aucun fichier partagé avec vous.' : 'Aucun fichier déposé.' }}</p>
+        } @else {
+          <ul class="stored-files" [class.as-list]="view() === 'list'">
+            @for (file of visibleFiles(); track file.id) {
+              @let type = kind(file.originalFilename);
+              <li class="file-card" [attr.data-tone]="type.tone">
+                <div class="file-preview" aria-hidden="true">
+                  <app-icon [name]="type.icon" [size]="27" />
+                  @if (extension(file.originalFilename); as suffix) { <span>{{ suffix }}</span> }
+                </div>
+                <div class="file-details">
+                  <div class="file-name">
+                    @if (canPreview(file)) {
+                      <button type="button" class="preview-button" [title]="file.originalFilename"
+                        (click)="openPreview(file, previewDialog)">{{ file.originalFilename }}</button>
+                    } @else {
+                      <strong [title]="file.originalFilename">{{ file.originalFilename }}</strong>
+                    }
+                    <span>{{ formatSize(file.size) }}</span>
+                    @if (file.shared) { <span>Partagé avec vous</span> }
+                    @if (file.modifiedAt) { <span>{{ file.modifiedAt | date:'dd/MM/yyyy HH:mm' }}</span> }
+                  </div>
+                  <button type="button" class="download-button" (click)="download(file)" [disabled]="downloadingId() !== null"
+                    title="Télécharger" [attr.aria-label]="'Télécharger ' + file.originalFilename">
+                    <app-icon [name]="downloadingId() === file.id ? 'loader' : 'download'" [size]="18" />
+                  </button>
+                  @if (!file.shared) {
+                    <button type="button" class="download-button" title="Partager"
+                      [attr.aria-label]="'Partager ' + file.originalFilename"
+                      (click)="openSharing(file, shareDialog)">
+                      <app-icon name="users" [size]="18" />
+                    </button>
+                    <button type="button" class="delete-button" title="Supprimer"
+                      [attr.aria-label]="'Supprimer ' + file.originalFilename"
+                      (click)="requestDeletion(file, deleteDialog)">
+                      <app-icon name="trash" [size]="18" />
+                    </button>
+                  }
+                </div>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+      @if (downloadError() && !previewFile()) {
+        <p class="feedback error" role="alert">{{ downloadError() }}</p>
+      }
+
+      <section #uploadZone class="upload-zone" [class.is-dragging]="dragging()" aria-label="Dépôt de fichiers"
+        (dragover)="drag($event)" (dragleave)="dragging.set(false)" (drop)="drop($event)">
+        <input #fileInput type="file" multiple hidden (change)="choose(fileInput); uploadZone.scrollIntoView({ block: 'nearest' })" />
+        <button type="button" class="pick-button" (click)="fileInput.click()" [disabled]="uploading()">
+          <span class="upload-icon"><app-icon name="upload" [size]="22" /></span>
+          <strong>Glissez-déposez vos fichiers ici</strong>
+          <span>ou sélectionnez-les · 10 Mo par fichier</span>
+        </button>
+        @if (selected().length) {
+          <div class="upload-selection">
+            <ul aria-label="Fichiers sélectionnés">
+              @for (file of selected(); track file) {
+                <li>{{ file.name }} <span>{{ formatSize(file.size) }}</span></li>
+              }
+            </ul>
+            <button type="button" class="primary-button" (click)="upload()"
+              [disabled]="uploading() || loadingFiles()">
+              {{ uploading() ? 'Dépôt en cours…' : 'Déposer' }}
+            </button>
+          </div>
+        }
+        @if (progress(); as state) {
+          <div class="upload-progress">
+            <p role="status">{{ state.filename }} · fichier {{ state.current }} sur {{ state.total }}</p>
+            <label>Fichier en cours <progress max="100" [value]="state.percent">{{ state.percent }} %</progress></label>
+            @if (state.total > 1) {
+              <label>Envoi total <progress max="100" [value]="state.overall">{{ state.overall }} %</progress></label>
+            }
+            <button class="text-button" type="button" (click)="cancel()">Annuler l’envoi</button>
+          </div>
+        }
+      </section>
+      @if (error()) {
+        <p class="feedback error upload-feedback" role="alert"><app-icon name="alert" [size]="18" /> {{ error() }}</p>
+      }
+      @if (storageDetails().length && !listError()) {
+        <details class="storage-details">
+          <summary>Répartition du stockage · {{ formatSize(storedSize()) }}</summary>
+          <dl>
+            @for (item of storageDetails(); track item.label) {
+              <div>
+                <dt>{{ item.label }}</dt>
+                <dd>{{ formatSize(item.size) }}</dd>
+              </div>
+            }
+          </dl>
+        </details>
+      }
+      @if (myUserId(); as id) {
+        <details class="storage-details">
+          <summary>Mon identifiant pour recevoir un fichier</summary>
+          <p>Communique cet identifiant à la personne qui souhaite partager un fichier avec toi.</p>
+          <code>{{ id }}</code>
+        </details>
+      }
+      </div>
+      @if (notice()) {
+        <p class="feedback success upload-feedback" role="status"><app-icon name="circleCheck" [size]="18" /> {{ notice() }}</p>
+      }
+    </div>
+
+    <dialog #previewDialog class="file-dialog" aria-labelledby="preview-title" (close)="clearPreview()">
+      @if (previewFile(); as file) {
+        <header class="section-heading">
+          <h2 id="preview-title">{{ file.originalFilename }}</h2>
+          <button class="text-button" type="button" (click)="previewDialog.close()">Fermer</button>
+        </header>
+        @if (previewLoading()) {
+          <p role="status">Chargement de la prévisualisation…</p>
+        } @else if (previewError()) {
+          <p role="alert">{{ previewError() }}</p>
+        } @else if (preview(); as media) {
+          @switch (media.kind) {
+            @case ('image') { <img [src]="media.url" [alt]="file.originalFilename" /> }
+            @case ('audio') { <audio controls [src]="media.url"></audio> }
+            @case ('video') { <video controls [src]="media.url"></video> }
+            @case ('pdf') { <iframe sandbox [src]="media.url" title="Prévisualisation du PDF"></iframe> }
+            @case ('text') { <pre>{{ media.content }}</pre> }
+          }
+        }
+        @if (downloadError()) { <p class="feedback error" role="alert">{{ downloadError() }}</p> }
+        <footer>
+          <button type="button" class="primary-button" (click)="download(file)" [disabled]="downloadingId() !== null">
+            <app-icon name="download" [size]="18" /> Télécharger
+          </button>
+        </footer>
+      }
+    </dialog>
+    <dialog #shareDialog class="file-dialog share-dialog" aria-labelledby="share-title"
+      (cancel)="shareBusy() && $event.preventDefault()" (close)="sharingFile.set(null)">
+      @if (sharingFile(); as file) {
+        <header class="section-heading">
+          <h2 id="share-title">Partager {{ file.originalFilename }}</h2>
+          <button type="button" class="text-button" (click)="shareDialog.close()" [disabled]="shareBusy()">Fermer</button>
+        </header>
+        <form class="share-form" (submit)="$event.preventDefault(); addRecipient(recipientInput)">
+          <label for="share-recipient">Identifiant Supabase du destinataire</label>
+          <input #recipientInput id="share-recipient" type="text" required maxlength="36" autocomplete="off" />
+          <p>Le destinataire pourra consulter et télécharger le fichier.</p>
+          <button class="primary-button" type="submit" [disabled]="shareBusy()">Donner accès</button>
+        </form>
+        @if (shareError()) { <p class="feedback error" role="alert">{{ shareError() }}</p> }
+        @if (shareNotice()) { <p class="feedback success" role="status">{{ shareNotice() }}</p> }
+        <h3>Personnes ayant accès</h3>
+        @if (shareBusy()) {
+          <p role="status">Mise à jour des accès…</p>
+        } @else if (!shareRecipients().length && !shareError()) {
+          <p>Aucun destinataire.</p>
+        }
+        <ul class="share-recipients">
+          @for (share of shareRecipients(); track share.recipientId) {
+            <li>
+              <code>{{ share.recipientId }}</code>
+              <button class="text-button" type="button" (click)="revokeRecipient(share.recipientId)"
+                [disabled]="shareBusy()">Retirer l’accès</button>
+            </li>
+          }
+        </ul>
+      }
+    </dialog>
+    <dialog #deleteDialog class="file-dialog delete-dialog" aria-labelledby="delete-title"
+      (cancel)="deleting() && $event.preventDefault()">
+      @if (fileToDelete(); as file) {
+        <h2 id="delete-title">{{ file.permanent ? 'Supprimer définitivement ?' : 'Supprimer le fichier ?' }}</h2>
+        @if (file.permanent) {
+          <p>« {{ file.originalFilename }} » sera définitivement supprimé de RustFS. Cette action est irréversible.</p>
+        } @else {
+          <p>« {{ file.originalFilename }} » sera placé dans la corbeille.</p>
+        }
+        @if (deleteError()) {
+          <p class="feedback error" role="alert">{{ deleteError() }}</p>
+        }
+        <footer>
+          <button class="text-button" type="button" autofocus (click)="deleteDialog.close()" [disabled]="deleting()">Annuler</button>
+          <button class="primary-button confirm-delete" type="button" (click)="deleteFile(deleteDialog)" [disabled]="deleting()">
+            {{ deleting() ? 'Suppression…' : file.permanent ? 'Supprimer définitivement' : 'Supprimer' }}
+          </button>
+        </footer>
+      }
+    </dialog>
+  </main>
+</div>
