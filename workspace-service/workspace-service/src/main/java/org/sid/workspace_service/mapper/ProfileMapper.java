@@ -12,6 +12,6 @@ public final class ProfileMapper {
                 profile.getEmail(),
                 profile.getDisplayName(),
                 profile.getCreatedAt(),
-                profile.getUpdatedAt());
+                profile.getUpdatedAt(),profile.getAvatarUrl());
     }
 }

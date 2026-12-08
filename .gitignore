@@ -1,1 +1,7 @@
 /db
+
+# Machine-specific credentials; keep example files versioned.
+**/application-local.properties
+**/.env*
+!**/.env.example
+!**/.env.*.example

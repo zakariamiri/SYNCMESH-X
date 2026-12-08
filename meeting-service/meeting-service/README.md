@@ -2,6 +2,19 @@
 
 The Google provider flow creates a Google Meet space through the Google Meet REST API and stores its join link against a project in your platform. This creates a Meet space directly; it does not create a Calendar event or send calendar invitations.
 
+## Local machine configuration
+
+Keep machine credentials in `application-local.properties` beside this module's `pom.xml`.
+The file is ignored by Git and is loaded when launching from the repository root,
+the `SYNCMESH-X` IntelliJ directory, or this module. `MEETING_LOCAL_CONFIG` can point
+to another local properties file.
+
+The local file supplies `spring.datasource.url`, `spring.datasource.username`,
+`spring.datasource.password`, `meeting.google.client-id`, `meeting.google.client-secret`,
+and `meeting.google.token-encryption-key`. Keep the Google encryption key unchanged
+when reusing existing encrypted refresh tokens. The workspace, document, and file
+services also load their own local properties files and retain their separate schemas.
+
 ## Google setup
 
 1. Create/select a Google Cloud project, enable the **Google Meet API**, and configure the OAuth consent screen.

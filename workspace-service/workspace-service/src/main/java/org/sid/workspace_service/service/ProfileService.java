@@ -31,6 +31,7 @@ public class ProfileService {
                     WorkspaceProfile profile = repository.findById(id)
                             .orElseGet(() -> new WorkspaceProfile(id, identity.email(), identity.displayName()));
                     profile.syncEmail(identity.email());
+                    profile.syncAvatarUrl(identity.avatarUrl());
                     return ProfileMapper.toResponse(repository.saveAndFlush(profile));
                 });
             } catch (DataIntegrityViolationException | ObjectOptimisticLockingFailureException conflict) {

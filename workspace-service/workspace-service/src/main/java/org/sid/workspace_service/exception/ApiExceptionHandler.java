@@ -8,6 +8,20 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
+    @ExceptionHandler(WorkspaceException.class)
+    ProblemDetail workspaceError(WorkspaceException error) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.valueOf(error.status()), error.getMessage());
+    }
+
+    @ExceptionHandler(org.springframework.web.bind.MethodArgumentNotValidException.class)
+    ProblemDetail invalidInput() {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Vérifiez les champs du formulaire et leur longueur.");
+    }
+
+    @ExceptionHandler(org.springframework.orm.ObjectOptimisticLockingFailureException.class)
+    ProblemDetail concurrentEdit() {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "Cet espace vient d’être modifié. Actualisez la page.");
+    }
     @ExceptionHandler(ProfileNotFoundException.class)
     ProblemDetail profileNotFound() {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, "Votre profil n’a pas encore été créé.");
@@ -15,6 +29,6 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(DataAccessException.class)
     ProblemDetail databaseUnavailable() {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, "Votre profil est temporairement indisponible. Réessayez dans un instant.");
+        return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, "Les données de votre espace sont temporairement indisponibles. Réessayez dans un instant.");
     }
 }
