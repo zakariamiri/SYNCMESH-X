@@ -15,5 +15,5 @@ describe('Protected routes', () => {
     const result = await run(authGuard); expect(TestBed.inject(Router).serializeUrl(result as UrlTree)).toBe('/auth/login');
   });
   it('allows an authenticated member to access the workspace', async () => { signedIn = true; expect(await run(authGuard)).toBeTrue(); });
-  it('redirects signed-in members away from login', async () => { signedIn = true; const result = await run(guestGuard); expect(TestBed.inject(Router).serializeUrl(result as UrlTree)).toBe('/workspace'); });
+  it('redirects signed-in members away from login', async () => { signedIn = true; const result = await run(guestGuard); expect(TestBed.inject(Router).serializeUrl(result as UrlTree)).toBe('/workspaces'); });
 });

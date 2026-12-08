@@ -1,15 +1,10 @@
-<div class="meetings-shell">
-  <app-sidebar />
-  <div class="meetings-content">
-
-
-    <main>
+<app-dashboard-shell title="Réunions"><section class="meetings-page">
       <section class="page-intro">
         <span class="eyebrow"><span class="eyebrow-line"></span>VOTRE ESPACE DE TRAVAIL</span>
         <div class="intro-row">
           <div>
-            <h1>Des idées qui se <span>rencontrent.</span></h1>
-            <p>Connectez Google Meet, puis créez une réunion de test depuis votre compte.</p>
+            <h1 class="wm-title-accent">Réunions</h1>
+            <p>Retrouvez vos réunions et préparez votre prochain échange.</p>
           </div>
           <div class="intro-mark" aria-hidden="true"><app-icon name="calendar" [size]="28" /></div>
         </div>
@@ -103,9 +98,9 @@
           } @else if (createStep() === 2) {
           <form (ngSubmit)="nextCreateStep()">
             <div class="field"><label for="project-id">Projet MeshX</label><input id="project-id" name="projectId"
-                [ngModel]="projectId()" (ngModelChange)="projectId.set($event)"
+                [ngModel]="project?.project()?.name || projectId()" [readOnly]="!!project" (ngModelChange)="projectId.set($event)"
                 placeholder="UUID du projet dans votre plateforme" required autocomplete="off" /><small
-                class="field-hint">Utilisez l’identifiant du projet créé dans MeshX.</small></div>
+                class="field-hint">{{ project ? "La réunion est associée au projet sélectionné." : "Utilisez l’identifiant du projet créé dans MeshX." }}</small></div>
             <div class="field"><label for="meeting-title">Nom dans MeshX</label><input id="meeting-title" name="title"
                 [ngModel]="title()" (ngModelChange)="title.set($event)" placeholder="Ex. Point d’équipe" required
                 maxlength="255" /></div>
@@ -179,7 +174,7 @@
           <article class="meeting-row">
             <span class="meeting-icon"><app-icon name="calendar" [size]="19" /></span>
             <div class="meeting-info">
-              <div class="meeting-title-line"><a [routerLink]="['/meetings/', item.id]">{{ item.title }}</a><span
+              <div class="meeting-title-line"><a [routerLink]="[item.id]">{{ item.title }}</a><span
                   class="meeting-status" [class.pending]="item.status === 'PENDING_LINK'">{{ item.status ===
                   'PENDING_LINK' ? 'Lien en préparation' : 'Créée' }}</span></div>
               <p>Projet <code>{{ item.projectId }}</code></p>
@@ -200,7 +195,4 @@
         }
       </section>
       <p class="page-signature">Un espace à vous. Un monde à construire ensemble.</p>
-    </main>
-    <footer>© 2026 MeshX · L’espace du collectif.</footer>
-  </div>
-</div>
+</section></app-dashboard-shell>

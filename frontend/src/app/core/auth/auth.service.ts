@@ -6,6 +6,9 @@ export const SUPABASE_CLIENT_FACTORY = new InjectionToken('SUPABASE_CLIENT_FACTO
 
 export function authErrorMessage(error: unknown): string {
   const code = (error as { code?: string })?.code;
+  const detail = typeof (error as { message?: unknown })?.message === 'string' ? (error as { message: string }).message.toLowerCase() : '';
+  if (code === 'validation_failed' && detail.includes('missing oauth secret')) return 'Le Client Secret Google manque dans Supabase. Renseignez le champ Client Secret du fournisseur Google, puis enregistrez.';
+  if (code === 'validation_failed' && detail.includes('missing oauth client')) return 'Le Client ID Google manque dans Supabase. Renseignez le Client ID du fournisseur Google, puis enregistrez.';
   const messages: Record<string, string> = {
     invalid_credentials: 'L’adresse email ou le mot de passe est incorrect.',
     email_not_confirmed: 'Confirmez votre adresse email avant de vous connecter.',
@@ -14,6 +17,9 @@ export function authErrorMessage(error: unknown): string {
     weak_password: 'Choisissez un mot de passe plus robuste.',
     over_email_send_rate_limit: 'Trop de demandes ont été envoyées. Patientez quelques minutes.',
     over_request_rate_limit: 'Trop de tentatives. Patientez quelques minutes avant de réessayer.',
+    google_photo_disabled: 'La connexion Google est désactivée dans Supabase. Activez Google dans Authentication → Sign In / Providers pour associer votre photo.',
+    manual_linking_disabled: 'L’association de comptes doit être activée dans Supabase : Authentication → Sign In / Providers → Allow manual linking.',
+    identity_already_exists: 'Ce compte Google est déjà associé à un autre utilisateur. Choisissez le compte Google correspondant à votre compte MeshX.',
     provider_disabled: 'Ce mode de connexion n’est pas encore activé. Utilisez votre adresse email.',
     validation_failed: 'Vérifiez les informations saisies et réessayez.',
     same_password: 'Choisissez un mot de passe différent du précédent.',
@@ -103,6 +109,24 @@ export class AuthService {
       provider, options: { redirectTo: `${location.origin}/auth/callback`, ...(provider === 'google' ? { queryParams: { prompt: 'select_account' } } : {}) }
     });
     if (error) throw error;
+  }
+
+  async useGooglePhoto(): Promise<boolean> {
+    await this.initialize();
+    const user = this.user(); if (!user) throw { code: 'session_missing' };
+    if (user.identities?.some(identity => identity.provider === 'google')) {
+      const { data, error } = await this.auth().refreshSession();
+      if (error) throw error;
+      if (!data.session || data.session.user.id !== user.id) throw { code: 'session_missing' };
+      this.currentSession.set(data.session); return true;
+    }
+    const response = await fetch(this.serviceUrl + '/auth/v1/settings', { headers: { apikey: this.publicKey }, signal: AbortSignal.timeout(8000) });
+    if (!response.ok) throw new TypeError('Provider settings unavailable');
+    const settings = await response.json() as { external?: Record<string, boolean> };
+    if (settings.external?.['google'] !== true) throw { code: 'google_photo_disabled' };
+    const { error } = await this.auth().linkIdentity({ provider: 'google', options: { redirectTo: location.origin + '/auth/callback', queryParams: { prompt: 'select_account' } } });
+    if (error) throw error;
+    return false;
   }
 
   async sendPasswordReset(email: string): Promise<void> {

@@ -1,0 +1,199 @@
+
+> frontend@0.0.0 test:workspaces
+> node tests/run-workspace-tests.mjs
+
+TAP version 13
+# Subtest: recent workspaces retain visit order, deduplicate and isolate account histories
+ok 1 - recent workspaces retain visit order, deduplicate and isolate account histories
+  ---
+  duration_ms: 24.4632
+  ...
+# Subtest: unavailable browser storage does not break recent navigation
+ok 2 - unavailable browser storage does not break recent navigation
+  ---
+  duration_ms: 2.087
+  ...
+# Subtest: workspace filters combine accent-insensitive names, roles and archive status
+ok 3 - workspace filters combine accent-insensitive names, roles and archive status
+  ---
+  duration_ms: 13.1767
+  ...
+# Subtest: creation-date filters include both boundary days and reject reversed ranges
+ok 4 - creation-date filters include both boundary days and reject reversed ranges
+  ---
+  duration_ms: 1.4674
+  ...
+# Subtest: workspace sorting distinguishes creation and update dates without changing the source list
+ok 5 - workspace sorting distinguishes creation and update dates without changing the source list
+  ---
+  duration_ms: 71.7395
+  ...
+# Subtest: workspace requests use the gateway and the current Bearer token
+ok 6 - workspace requests use the gateway and the current Bearer token
+  ---
+  duration_ms: 9.6511
+  ...
+# Subtest: edits retain the server version and use PUT
+ok 7 - edits retain the server version and use PUT
+  ---
+  duration_ms: 29.3171
+  ...
+# Subtest: invitations and role changes use the implemented endpoints
+ok 8 - invitations and role changes use the implemented endpoints
+  ---
+  duration_ms: 2.5585
+  ...
+# Subtest: deletion includes the explicit workspace name confirmation
+ok 9 - deletion includes the explicit workspace name confirmation
+  ---
+  duration_ms: 2.773
+  ...
+# Subtest: business errors are readable and server internals are never displayed
+ok 10 - business errors are readable and server internals are never displayed
+  ---
+  duration_ms: 4.2581
+  ...
+# Subtest: an expired session never sends an unauthenticated workspace request
+ok 11 - an expired session never sends an unauthenticated workspace request
+  ---
+  duration_ms: 2.3272
+  ...
+# Subtest: management controls respect backend roles and archive state
+ok 12 - management controls respect backend roles and archive state
+  ---
+  duration_ms: 0.8061
+  ...
+# Subtest: authenticated navigation leads to workspaces and guests remain protected
+ok 13 - authenticated navigation leads to workspaces and guests remain protected
+  ---
+  duration_ms: 2.491
+  ...
+# Subtest: legacy meeting links retain the selected workspace and OAuth callback parameters
+ok 14 - legacy meeting links retain the selected workspace and OAuth callback parameters
+  ---
+  duration_ms: 2.5444
+  ...
+# Subtest: module links request workspace selection when no context is available
+ok 15 - module links request workspace selection when no context is available
+  ---
+  duration_ms: 4.744
+  ...
+# Subtest: project requests remain scoped to the workspace and carry server pagination and the current JWT
+ok 16 - project requests remain scoped to the workspace and carry server pagination and the current JWT
+  ---
+  duration_ms: 6.7499
+  ...
+# Subtest: project edits, archive and restore always include the last server version
+ok 17 - project edits, archive and restore always include the last server version
+  ---
+  duration_ms: 2.8304
+  ...
+# Subtest: project creation sends only the editable fields in the selected workspace
+ok 18 - project creation sends only the editable fields in the selected workspace
+  ---
+  duration_ms: 1.3753
+  ...
+# Subtest: project conflicts are readable and server internals are hidden
+ok 19 - project conflicts are readable and server internals are hidden
+  ---
+  duration_ms: 8.1338
+  ...
+# Subtest: project route context updates when the workspace changes without recreating the route
+ok 20 - project route context updates when the workspace changes without recreating the route
+  ---
+  duration_ms: 4.1034
+  ...
+# Subtest: project layout never displays a late response from another project
+ok 21 - project layout never displays a late response from another project
+  ---
+  duration_ms: 3.9106
+  ...
+# Subtest: project layout rejects a mismatched workspace and refreshes shared metadata after editing
+ok 22 - project layout rejects a mismatched workspace and refreshes shared metadata after editing
+  ---
+  duration_ms: 1.6976
+  ...
+# Subtest: every project section is nested under a common project layout and future modules are placeholders
+ok 23 - every project section is nested under a common project layout and future modules are placeholders
+  ---
+  duration_ms: 4.1101
+  ...
+# Subtest: opening a workspace lands on projects and preserves the separate workspace overview
+ok 24 - opening a workspace lands on projects and preserves the separate workspace overview
+  ---
+  duration_ms: 0.5209
+  ...
+# Subtest: workspace navigation contains only workspace management while modules belong to the project
+ok 25 - workspace navigation contains only workspace management while modules belong to the project
+  ---
+  duration_ms: 0.6015
+  ...
+# Subtest: unscoped document and meeting URLs require project selection
+ok 26 - unscoped document and meeting URLs require project selection
+  ---
+  duration_ms: 0.5001
+  ...
+# Subtest: the single breadcrumb follows project metadata and old layouts cannot clear a new project
+ok 27 - the single breadcrumb follows project metadata and old layouts cannot clear a new project
+  ---
+  duration_ms: 1.0649
+  ...
+# Subtest: project sidebar contains all modules but members is reserved for server-verified administrators
+ok 28 - project sidebar contains all modules but members is reserved for server-verified administrators
+  ---
+  duration_ms: 0.6712
+  ...
+# Subtest: direct members URLs recheck project permissions and fail closed for readers and network failures
+ok 29 - direct members URLs recheck project permissions and fail closed for readers and network failures
+  ---
+  duration_ms: 2.8533
+  ...
+# Subtest: project assignments and removals use the project scope and current version
+ok 30 - project assignments and removals use the project scope and current version
+  ---
+  duration_ms: 2.4376
+  ...
+# Subtest: members opens the actual project assignment screen rather than a future module
+ok 31 - members opens the actual project assignment screen rather than a future module
+  ---
+  duration_ms: 1.4027
+  ...
+# Subtest: assignment responses synchronize versions only within the current project and account
+ok 32 - assignment responses synchronize versions only within the current project and account
+  ---
+  duration_ms: 1.0743
+  ...
+# Subtest: project modules open existing colleague pages inside the shared project layout
+ok 33 - project modules open existing colleague pages inside the shared project layout
+  ---
+  duration_ms: 1.9382
+  ...
+# Subtest: document drafts remain separate by account, workspace and project without deleting legacy drafts
+ok 34 - document drafts remain separate by account, workspace and project without deleting legacy drafts
+  ---
+  duration_ms: 1.8362
+  ...
+# Subtest: meetings list shows only the selected project when the existing API returns several projects
+ok 35 - meetings list shows only the selected project when the existing API returns several projects
+  ---
+  duration_ms: 1.5196
+  ...
+# Subtest: meeting details from another project are rejected before loading participants
+ok 36 - meeting details from another project are rejected before loading participants
+  ---
+  duration_ms: 1.1978
+  ...
+# Subtest: Google callback returns to the project that initiated the existing meeting connection
+ok 37 - Google callback returns to the project that initiated the existing meeting connection
+  ---
+  duration_ms: 1.7677
+  ...
+1..37
+# tests 37
+# suites 0
+# pass 37
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 54041.5759

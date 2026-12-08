@@ -12,5 +12,5 @@ export const guestGuard: CanActivateFn = async () => {
   const auth = inject(AuthService);
   const router = inject(Router);
   await auth.initialize();
-  return auth.user() ? router.createUrlTree(['/workspace']) : true;
+  return auth.user() ? router.createUrlTree(['/workspaces']) : true;
 };

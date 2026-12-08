@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import type { ProjectScope } from '../../features/projects/models/project.model';
 
 export interface DocumentDraft {
   id: string;
@@ -8,8 +9,8 @@ export interface DocumentDraft {
 
 @Injectable({ providedIn: 'root' })
 export class DocumentDrafts {
-  read(userId: string): DocumentDraft[] {
-    const raw = localStorage.getItem(this.storageKey(userId));
+  read(userId: string, scope?: ProjectScope): DocumentDraft[] {
+    const raw = localStorage.getItem(this.storageKey(userId, scope));
     if (raw === null) return [];
 
     const drafts: unknown = JSON.parse(raw);
@@ -22,13 +23,14 @@ export class DocumentDrafts {
     return drafts;
   }
 
-  save(userId: string, draft: DocumentDraft): DocumentDraft[] {
-    const drafts = [draft, ...this.read(userId).filter(item => item.id !== draft.id)];
-    localStorage.setItem(this.storageKey(userId), JSON.stringify(drafts));
+  save(userId: string, draft: DocumentDraft, scope?: ProjectScope): DocumentDraft[] {
+    const drafts = [draft, ...this.read(userId, scope).filter(item => item.id !== draft.id)];
+    localStorage.setItem(this.storageKey(userId, scope), JSON.stringify(drafts));
     return drafts;
   }
 
-  private storageKey(userId: string): string {
+  private storageKey(userId: string, scope?: ProjectScope): string {
+    if (scope) return `meshx:document-drafts:v1:${userId}:workspace:${scope.workspaceId}:project:${scope.projectId}`;
     return `meshx:document-drafts:v1:${userId}`;
   }
 }

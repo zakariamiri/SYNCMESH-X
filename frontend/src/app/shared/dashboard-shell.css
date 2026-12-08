@@ -1,0 +1,10 @@
+app-dashboard-shell { display: block; --font-display: 'Inter Variable', Inter, sans-serif; --font-sans: 'Inter Variable', Inter, sans-serif; }
+.wm.wm-module-layout { grid-template-columns: auto minmax(0, 1fr); }
+.wm-module-layout .wm-breadcrumb a { color: var(--wm-muted); }
+.wm-module-layout .wm-breadcrumb a:hover { color: var(--wm-accent); }
+.wm-module-content { --font-display: 'Inter Variable', Inter, sans-serif; --font-sans: 'Inter Variable', Inter, sans-serif; }
+.wm-module-content > :first-child { min-width: 0; }
+@media (max-width: 850px) {
+  .wm-module-layout .wm-breadcrumb > a:first-child { display: none; }
+  .wm-module-layout .wm-breadcrumb { gap: 8px; }
+}

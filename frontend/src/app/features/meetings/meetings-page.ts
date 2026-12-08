@@ -3,7 +3,8 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService, authErrorMessage } from '../../core/auth/auth.service';
 import { Icon } from '../../shared/icon';
-import { Sidebar } from '../../shared/sidebar';
+import { DashboardShell } from '../../shared/dashboard-shell';
+import { ProjectContextStore } from '../projects/services/project-context.store';
 
 interface MeetingResult {
   id: string;
@@ -20,12 +21,14 @@ interface MeetingResult {
 
 @Component({
   selector: 'app-meetings-page',
-  imports: [Icon, FormsModule, Sidebar, RouterLink],
+  imports: [Icon, FormsModule, DashboardShell, RouterLink],
   templateUrl: './meetings-page.html',
-  styleUrl: './meetings-page.css'
+  styleUrls: ['./meetings-page.css', './meetings-dashboard.css']
 })
 export class MeetingsPage {
   readonly auth = inject(AuthService);
+  readonly project = inject(ProjectContextStore, { optional: true });
+  private readonly scope = this.project?.scope() ?? null;
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   readonly connected = signal<boolean | null>(null);
@@ -36,7 +39,7 @@ export class MeetingsPage {
   readonly error = signal('');
   readonly notice = signal('');
   readonly meeting = signal<MeetingResult | null>(null);
-  readonly projectId = signal('');
+  readonly projectId = signal(this.scope?.projectId ?? '');
   readonly meetingProvider = signal<'GOOGLE_MEET' | 'TEAMS' | 'ZOOM'>('GOOGLE_MEET');
   readonly providerMenuOpen = signal(false);
   readonly createModalOpen = signal(false);
@@ -77,6 +80,9 @@ export class MeetingsPage {
     this.connectBusy.set(true); this.error.set(''); this.notice.set('');
     try {
       const result = await this.api<{ authorizationUrl: string }>('/api/meetings/oauth/google/connect', { method: 'POST' });
+      if (this.scope && this.auth.user()) {
+        try { sessionStorage.setItem('meshx-meeting-return:' + this.auth.user()!.id, JSON.stringify(this.scope)); } catch { /* La connexion reste disponible sans stockage de session. */ }
+      }
       window.location.assign(result.authorizationUrl);
     } catch (error) {
       this.error.set(messageOf(error, 'La connexion à Google n’a pas abouti.'));
@@ -109,6 +115,7 @@ export class MeetingsPage {
           startsAt: start.toISOString()
         })
       });
+      if (this.scope && created.projectId !== this.scope.projectId) throw new Error('Cette réunion ne correspond pas au projet sélectionné.');
       this.meeting.set(created);
       this.createModalOpen.set(false);
       this.createStep.set(1);
@@ -179,7 +186,7 @@ export class MeetingsPage {
     this.error.set('');
     try {
       const meetings = await this.api<MeetingResult[]>('/api/meetings');
-      this.meetings.set(meetings);
+      this.meetings.set(this.scope ? meetings.filter(item => item.projectId === this.scope!.projectId) : meetings);
     } catch (error) {
       this.error.set(messageOf(error, 'Impossible de récupérer les réunions.'));
     } finally { this.loadingMeetings.set(false); }
@@ -193,9 +200,11 @@ export class MeetingsPage {
       for (let attempt = 0; current.status === 'PENDING_LINK' && attempt < 5; attempt++) {
         await new Promise(resolve => setTimeout(resolve, 1400));
         current = await this.api<MeetingResult>(`/api/meetings/${encodeURIComponent(id)}`);
+        if (this.scope && current.projectId !== this.scope.projectId) throw new Error('Cette réunion ne correspond pas au projet sélectionné.');
         this.meeting.set(current);
         this.meetings.update(items => items.map(item => item.id === current.id ? current : item));
       }
+      if (this.scope && current.projectId !== this.scope.projectId) throw new Error('Cette réunion ne correspond pas au projet sélectionné.');
       this.meeting.set(current);
       this.meetings.update(items => items.map(item => item.id === current.id ? current : item));
       this.notice.set(current.joinUrl ? 'Le lien Meet est prêt.' : 'Google prépare encore le lien. Vous pouvez vérifier à nouveau dans un instant.');

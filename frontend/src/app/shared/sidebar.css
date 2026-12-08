@@ -1,0 +1,16 @@
+:host { display: block; height: 100%; min-width: 0; }
+.wm-dashboard-sidebar { width: 232px; height: 100%; }
+.sidebar-brand-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 24px; min-height: 47px; }
+.sidebar-brand-row .wm-sidebar-brand { margin: -13px 0 0; }
+.sidebar-caption { padding: 0 12px; margin: 0 0 10px; color: var(--wm-muted); font-size: 9px; font-weight: 550; letter-spacing: .1em; }
+.wm-dashboard-sidebar.compact { width: 74px; padding-inline: 12px; }
+.compact .sidebar-brand-row { justify-content: center; }
+.compact .sidebar-logo-link, .compact .sidebar-caption, .compact .sidebar-label, .compact .wm-sidebar-note { display: none; }
+.compact nav > a { justify-content: center; padding-inline: 0; }
+.compact .wm-sidebar-bottom > a, .compact .sidebar-logout { justify-content: center; padding-inline: 0; }
+.sidebar-logout { width: 100%; margin-top: 12px; }
+@media (max-width: 850px) {
+  :host { display: contents; }
+  .wm-dashboard-sidebar { width: 248px; }
+  .sidebar-collapse-button { display: none; }
+}

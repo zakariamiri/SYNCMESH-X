@@ -1,8 +1,9 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import { Icon } from '../../../shared/icon';
-import { Sidebar } from '../../../shared/sidebar';
+import { DashboardShell } from '../../../shared/dashboard-shell';
+import { ProjectContextStore } from '../../projects/services/project-context.store';
 
 interface MeetingDetails {
   id: string;
@@ -19,11 +20,14 @@ interface MeetingDetails {
 
 @Component({
   selector: 'app-meeting-details-page',
-  imports: [Icon, Sidebar, RouterLink],
-  templateUrl: './meeting-details-page.html'
+  imports: [Icon, DashboardShell],
+  templateUrl: './meeting-details-page.html',
+  styleUrl: './meeting-details-page.css'
 })
 export class MeetingDetailsPage {
   private readonly auth = inject(AuthService);
+  private readonly project = inject(ProjectContextStore, { optional: true });
+  private readonly scope = this.project?.scope() ?? null;
   private readonly route = inject(ActivatedRoute);
   readonly meeting = signal<MeetingDetails | null>(null);
   readonly participants = signal<MeetingParticipant[]>([]);
@@ -53,7 +57,9 @@ export class MeetingDetailsPage {
     }
 
     try {
-      this.meeting.set(await this.api<MeetingDetails>(`/api/meetings/${encodeURIComponent(meetingId)}`));
+      const meeting = await this.api<MeetingDetails>(`/api/meetings/${encodeURIComponent(meetingId)}`);
+      if (this.scope && meeting.projectId !== this.scope.projectId) throw new Error('Cette réunion ne fait pas partie du projet sélectionné.');
+      this.meeting.set(meeting);
       await this.loadParticipants(meetingId);
     } catch (error) {
       this.error.set(error instanceof Error ? error.message : 'Impossible de charger les détails de la réunion.');

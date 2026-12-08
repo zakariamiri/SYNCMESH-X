@@ -1,0 +1,42 @@
+
+/* Shared dashboard visual language; meeting and Google OAuth actions are preserved. */
+.meetings-page { min-width: 0; }
+.meetings-page h1 { font-size: 29px; font-weight: 620; line-height: 1.25; letter-spacing: -.95px; }
+.meetings-page h2 { font-size: 16px; font-weight: 580; }
+.meetings-page .page-intro { margin-bottom: 29px; }
+.meetings-page .eyebrow { color: var(--wm-muted); font-size: 9px; font-weight: 550; letter-spacing: .12em; }
+.meetings-page .eyebrow-line, .meetings-page .intro-mark { display: none; }
+.meetings-page .intro-row { margin-top: 12px; }
+.meetings-page .page-intro p { color: var(--wm-muted); font-size: 12px; margin-top: 10px; }
+.meetings-page .primary-button { min-height: 36px; padding: 8px 13px; border-radius: 6px; background: #ff4328; border-color: #ff4328; color: #fff; font-size: 12px; font-weight: 550; box-shadow: none; }
+.meetings-page .primary-button:hover:not(:disabled) { background: #ed3b23; transform: none; box-shadow: none; }
+.meetings-page .secondary-button { min-height: 36px; padding: 8px 12px; border: 1px solid var(--wm-border); border-radius: 6px; background: var(--wm-bg); color: var(--wm-text); font-size: 12px; font-weight: 500; }
+.meetings-page .secondary-button:hover:not(:disabled) { background: var(--wm-hover); }
+.meetings-page .text-button, .meetings-page .join-link { color: var(--wm-accent); font-size: 12px; }
+.meetings-page .meeting-history, .meetings-page .result-panel, .meetings-page .panel { border: 1px solid var(--wm-border); border-radius: 8px; background: var(--wm-bg); box-shadow: none; }
+.meetings-page .history-heading { padding: 20px; border-color: var(--wm-border); }
+.meetings-page .panel-kicker { color: var(--wm-muted); font-size: 9px; font-weight: 550; letter-spacing: .1em; }
+.meetings-page .meeting-row { border-color: var(--wm-border); background: var(--wm-bg); padding: 18px 20px; }
+.meetings-page .meeting-row:hover { background: var(--wm-hover); }
+.meetings-page .meeting-icon, .meetings-page .empty-icon, .meetings-page .result-icon { color: var(--wm-accent); background: var(--wm-accent-soft); border-radius: 7px; }
+.meetings-page .meeting-info a { color: var(--wm-text); font-size: 13px; font-weight: 550; }
+.meetings-page .meeting-info p, .meetings-page .meeting-info small, .meetings-page .history-empty p { color: var(--wm-muted); font-size: 11px; }
+.meetings-page .meeting-status { background: var(--wm-accent-soft); color: var(--wm-accent); font-size: 10px; border-radius: 4px; font-weight: 500; }
+.meetings-page .meeting-status.pending { background: var(--wm-surface); color: var(--wm-muted); }
+.meetings-page .modal-backdrop { background: #172a206b; backdrop-filter: none; z-index: 100; padding: 20px; }
+.meetings-page .create-modal { border: 1px solid var(--wm-border); border-radius: 10px; background: var(--wm-bg); color: var(--wm-text); box-shadow: 0 12px 50px #00000020; max-height: calc(100dvh - 40px); overflow-y: auto; }
+.meetings-page .modal-heading { border-color: var(--wm-border); }
+.meetings-page .modal-close { color: var(--wm-muted); background: var(--wm-surface); border-radius: 5px; }
+.meetings-page .field label { color: var(--wm-text); font-size: 11px; font-weight: 550; }
+.meetings-page input, .meetings-page select { color: var(--wm-text); background: var(--wm-bg); border-color: var(--wm-border); border-radius: 6px; font-size: 12px; }
+.meetings-page input:focus, .meetings-page select:focus { border-color: var(--wm-accent); box-shadow: none; }
+.meetings-page .field-hint, .meetings-page .provider-step-copy p { color: var(--wm-muted); font-size: 11px; }
+.meetings-page .provider-select, .meetings-page .provider-menu, .meetings-page .provider-step { color: var(--wm-text); background: var(--wm-bg); border-color: var(--wm-border); border-radius: 6px; }
+.meetings-page .provider-option { color: var(--wm-text); background: var(--wm-bg); }
+.meetings-page .provider-option:hover:not(:disabled), .meetings-page .provider-option.selected { background: var(--wm-hover); }
+.meetings-page .provider-available, .meetings-page .provider-coming { color: var(--wm-muted); background: var(--wm-surface); border-radius: 4px; }
+.meetings-page .provider-step-copy strong { color: var(--wm-text); font-size: 13px; }
+.meetings-page .step-track span { background: var(--wm-border); }
+.meetings-page .step-track span.active { background: var(--wm-accent); }
+.meetings-page .page-signature { color: var(--wm-muted); font-size: 10px; }
+@media (max-width: 600px) { .meetings-page h1 { font-size: 24px; } .meetings-page .meeting-row { flex-wrap: wrap; } .meetings-page .meeting-row-action { margin-left: 0; } }

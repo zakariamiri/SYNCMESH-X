@@ -17,7 +17,7 @@
   justify-content: space-between;
   gap: 24px;
   padding: 10px 5%;
-  border-bottom: 1px solid #e3e5d9;
+  border-bottom: 1px solid var(--wm-border);
 }
 
 .meetings-header nav {
@@ -26,7 +26,7 @@
   gap: 25px;
   margin-left: auto;
   margin-right: 22px;
-  color: #8a907e;
+  color: var(--wm-muted);
   font-size: .8125rem;
 }
 
@@ -35,14 +35,14 @@
 }
 
 .meetings-header nav a:hover {
-  color: #315941;
+  color: var(--wm-accent);
 }
 
 .current-page {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  color: #315941;
+  color: var(--wm-accent);
   font-weight: 650;
 }
 
@@ -50,17 +50,17 @@
   display: flex;
   align-items: center;
   gap: 9px;
-  border: 1px solid #d7decc;
-  background: #f3f4eb;
+  border: 1px solid var(--wm-border);
+  background: var(--wm-surface);
   border-radius: 8px;
   padding: 11px 16px;
   font-size: .8125rem;
-  color: #476343;
+  color: var(--wm-accent);
   transition: background .2s;
 }
 
 .logout-button:hover:not(:disabled) {
-  background: #e4eada;
+  background: var(--wm-accent-soft);
 }
 
 main {
@@ -76,7 +76,7 @@ main {
   display: flex;
   align-items: center;
   gap: 9px;
-  color: #8c7958;
+  color: var(--wm-muted);
   font-size: .625rem;
   font-weight: 650;
   letter-spacing: .16em;
@@ -98,7 +98,7 @@ main {
 
 h1 {
   margin: 0 0 10px;
-  color: #263d30;
+  color: var(--wm-text);
   font-family: var(--font-display);
   font-size: clamp(2rem, 4vw, 3.25rem);
   font-weight: 500;
@@ -107,12 +107,12 @@ h1 {
 }
 
 h1 span {
-  color: #7f8c68;
+  color: var(--wm-muted);
 }
 
 .page-intro p {
   margin: 0;
-  color: #828773;
+  color: var(--wm-muted);
   font-size: .9375rem;
   line-height: 1.65;
 }
@@ -123,10 +123,10 @@ h1 span {
   width: 62px;
   height: 62px;
   place-items: center;
-  border: 1px solid #dce1d1;
-  border-radius: 18px;
-  background: #eef0e4;
-  color: #58724e;
+  border: 1px solid var(--wm-border);
+  border-radius: 8px;
+  background: var(--wm-accent-soft);
+  color: var(--wm-accent);
 }
 
 .feedback {
@@ -171,9 +171,9 @@ h1 span {
 .panel {
   min-width: 0;
   padding: 26px;
-  border: 1px solid #dce1d1;
-  border-radius: 15px;
-  background: #fffef8;
+  border: 1px solid var(--wm-border);
+  border-radius: 8px;
+  background: var(--wm-bg);
   box-shadow: 0 6px 28px #374d2606;
 }
 
@@ -187,7 +187,7 @@ h1 span {
 .panel-kicker {
   display: block;
   margin-bottom: 7px;
-  color: #9a8056;
+  color: var(--wm-muted);
   font-size: .5625rem;
   font-weight: 700;
   letter-spacing: .14em;
@@ -195,7 +195,7 @@ h1 span {
 
 h2 {
   margin: 0;
-  color: #2a4133;
+  color: var(--wm-text);
   font-family: var(--font-display);
   font-size: 1.35rem;
   font-weight: 550;
@@ -207,10 +207,10 @@ h2 {
   place-items: center;
   width: 43px;
   height: 43px;
-  border: 1px solid #e1e3d9;
-  border-radius: 12px;
-  background: #fbfaf5;
-  color: #52734f;
+  border: 1px solid var(--wm-border);
+  border-radius: 8px;
+  background: var(--wm-bg);
+  color: var(--wm-accent);
   font-family: var(--font-display);
   font-size: 1.625rem;
   font-weight: 700;
@@ -263,7 +263,7 @@ h2 {
   width: 39px;
   height: 39px;
   place-items: center;
-  border-radius: 11px;
+  border-radius: 8px;
   background: #e8ebdd;
   color: #6a8058;
 }
@@ -286,14 +286,14 @@ h2 {
 
 .connection-state small {
   margin-top: 4px;
-  color: #8a907e;
+  color: var(--wm-muted);
   font-size: .6875rem;
 }
 
 .state-pill {
   margin-left: auto;
   padding: 5px 8px;
-  border-radius: 20px;
+  border-radius: 8px;
   background: #e0ead8;
   color: #58734e;
   font-size: .5rem;
@@ -310,10 +310,10 @@ h2 {
 
 .primary-button {
   padding: 11px 17px;
-  border: 1px solid #244e3e;
+  border: 1px solid var(--wm-accent);
   border-radius: 8px;
-  color: #fffdf6;
-  background: #244e3e;
+  color: var(--wm-bg);
+  background: var(--wm-accent);
   font-size: .8125rem;
   font-weight: 600;
    display: flex;
@@ -426,7 +426,7 @@ h2 {
   width: 38px;
   height: 38px;
   place-items: center;
-  border-radius: 11px;
+  border-radius: 8px;
   background: #e8eddf;
   color: #5f7752;
 }
@@ -447,9 +447,9 @@ h2 {
 .create-modal {
   width: min(100%, 520px);
   padding: 28px;
-  border: 1px solid #dce1d1;
-  border-radius: 17px;
-  background: #fffef8;
+  border: 1px solid var(--wm-border);
+  border-radius: 8px;
+  background: var(--wm-bg);
   box-shadow: 0 24px 80px #111d1760;
   animation: modal-in .2s ease-out;
 }
@@ -510,7 +510,7 @@ h2 {
   gap: 13px;
   padding: 17px;
   border: 1px solid #e1e5da;
-  border-radius: 11px;
+  border-radius: 8px;
   background: #f8f8f1;
 }
 
@@ -520,10 +520,10 @@ h2 {
   width: 42px;
   height: 42px;
   place-items: center;
-  border: 1px solid #e1e3d9;
-  border-radius: 12px;
+  border: 1px solid var(--wm-border);
+  border-radius: 8px;
   background: #fffefa;
-  color: #52734f;
+  color: var(--wm-accent);
   font-family: var(--font-display);
   font-size: 1.5rem;
   font-weight: 700;
@@ -760,7 +760,7 @@ h2 {
   margin-top: 21px;
   padding: 22px 24px;
   border: 1px solid #d7e0ce;
-  border-radius: 13px;
+  border-radius: 8px;
   background: #f0f4e9;
 }
 
@@ -770,7 +770,7 @@ h2 {
   width: 43px;
   height: 43px;
   place-items: center;
-  border-radius: 13px;
+  border-radius: 8px;
   background: #e0ead8;
   color: #52764b;
 }
@@ -872,7 +872,7 @@ h2 {
   min-height: 86px;
   padding: 18px 20px;
   border: 1px dashed #d8dfcf;
-  border-radius: 12px;
+  border-radius: 8px;
   background: #f7f7f0;
   color: #738067;
   font-size: .8125rem;
@@ -885,7 +885,7 @@ h2 {
   width: 40px;
   height: 40px;
   place-items: center;
-  border-radius: 11px;
+  border-radius: 8px;
   background: #e9eddf;
   color: #5f7752;
 }
@@ -904,9 +904,9 @@ h2 {
 
 .meeting-list {
   overflow: hidden;
-  border: 1px solid #dce1d1;
-  border-radius: 13px;
-  background: #fffef8;
+  border: 1px solid var(--wm-border);
+  border-radius: 8px;
+  background: var(--wm-bg);
   box-shadow: 0 6px 28px #374d2606;
 }
 
@@ -945,7 +945,7 @@ h2 {
 
 .meeting-status {
   padding: 4px 7px;
-  border-radius: 20px;
+  border-radius: 8px;
   background: #e4eddf;
   color: #5d7754;
   font-size: .5625rem;
@@ -1123,7 +1123,7 @@ footer {
     flex-basis: 48px;
     width: 48px;
     height: 48px;
-    border-radius: 14px;
+    border-radius: 8px;
   }
 
   .page-intro p {

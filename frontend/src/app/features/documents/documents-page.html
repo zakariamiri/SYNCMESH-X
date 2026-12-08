@@ -1,12 +1,9 @@
-<div class="documents-shell">
-  <app-sidebar />
-
-  <main id="documents-main">
+<app-dashboard-shell title="Documents"><section class="documents-page" aria-labelledby="documents-title">
     <header class="page-heading">
       <div class="heading-title">
         <app-icon name="document" [size]="34" />
         <div>
-          <h1>Documents</h1>
+          <h1 id="documents-title" class="wm-title-accent">Documents</h1>
           <p>Brouillons enregistrés dans ce navigateur</p>
         </div>
       </div>
@@ -103,5 +100,4 @@
       }
       </div>
     </div>
-  </main>
-</div>
+</section></app-dashboard-shell>

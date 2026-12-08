@@ -46,8 +46,8 @@ export class AuthPage {
     }
     this.busy.set('email');
     try {
-      if (mode === 'login') { await this.auth.signIn(email, password); await this.router.navigateByUrl('/workspace'); }
-      else if (mode === 'register') { if (await this.auth.signUp(fullName, email, password)) await this.router.navigateByUrl('/workspace'); else this.confirmationEmail.set(email.trim()); }
+      if (mode === 'login') { await this.auth.signIn(email, password); await this.router.navigateByUrl('/workspaces'); }
+      else if (mode === 'register') { if (await this.auth.signUp(fullName, email, password)) await this.router.navigateByUrl('/workspaces'); else this.confirmationEmail.set(email.trim()); }
       else if (mode === 'forgot') { await this.auth.sendPasswordReset(email); this.success.set('Si un compte correspond à cette adresse, vous recevrez un lien pour choisir un nouveau mot de passe.'); }
       else { await this.auth.updatePassword(password); this.success.set('Votre mot de passe a été modifié. Vous pouvez maintenant vous connecter.'); this.form.reset(); }
     } catch (error) { this.error.set(authErrorMessage(error)); }

@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { AuthService } from '../auth/auth.service';
-export interface WorkspaceProfile { id: string; email: string | null; displayName: string; createdAt: string; updatedAt: string; }
+export interface WorkspaceProfile { avatarUrl?: string | null; id: string; email: string | null; displayName: string; createdAt: string; updatedAt: string; }
 @Injectable({ providedIn: 'root' })
 export class WorkspaceApi {
   private readonly auth = inject(AuthService);

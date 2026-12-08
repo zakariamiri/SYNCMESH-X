@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, input, output, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { Icon } from './icon';
 import { AuthService, authErrorMessage } from '../core/auth/auth.service';
@@ -6,87 +6,26 @@ import { AuthService, authErrorMessage } from '../core/auth/auth.service';
 @Component({
   selector: 'app-sidebar',
   imports: [Icon, RouterLink, RouterLinkActive],
-  host: {
-    class: 'block min-h-full box-border max-[700px]:fixed max-[700px]:inset-x-0 max-[700px]:bottom-0 max-[700px]:z-50 max-[700px]:h-[calc(64px+env(safe-area-inset-bottom))] max-[700px]:min-h-0 max-[700px]:pb-[env(safe-area-inset-bottom)]',
-    '(window:keydown)': 'onKeydown($event)',
-    '(window:resize)': 'updateViewport()'
-  },
+  host: { '(window:keydown)': 'onKeydown($event)', '(window:resize)': 'updateViewport()' },
+  styleUrl: './sidebar.css',
   template: `
-    <aside
-      aria-label="Navigation principale"
-      class="sticky top-0 box-border flex h-dvh min-h-[480px] flex-col gap-3.5 overflow-hidden border-r border-[#e1ded3] bg-[#f0e9dc] py-3.5 text-[#304b32] transition-[width] duration-200 ease-in-out
-             max-[700px]:relative max-[700px]:top-auto max-[700px]:h-full max-[700px]:min-h-0 max-[700px]:w-full max-[700px]:flex-row max-[700px]:items-center max-[700px]:border-r-0 max-[700px]:border-t max-[700px]:px-2 max-[700px]:py-1"
-      [class]="collapsed() && !smallScreen() ? 'w-[76px] px-2.5' : 'w-56 px-3'">
-
-      <!-- Header: logo + toggle icon -->
-      <div class="flex h-16 items-center gap-2 max-[700px]:hidden"
-           [class]="collapsed() ? 'justify-center' : 'justify-between'">
-
-        <a routerLink="/workspace" aria-label="MeshX, mon espace"
-           class="min-w-0 flex-1 items-center justify-start overflow-hidden max-[700px]:h-[42px] max-[700px]:w-[58px] max-[700px]:flex-none"
-           [class]="collapsed() ? 'hidden max-[700px]:flex' : 'flex'">
-          <img src="/brand/meshx-logo_1.png" alt="MeshX"
-               class="h-[116px] w-[116px] max-w-none object-contain max-[700px]:h-[92px] max-[700px]:w-[92px]" />
-        </a>
-
-       <button type="button" (click)="toggle()"
-  aria-controls="sidebar-nav"
-  [attr.aria-expanded]="!collapsed()"
-  [attr.aria-label]="collapsed() ? 'Développer le menu' : 'Réduire le menu'"
-  [title]="(collapsed() ? 'Développer le menu' : 'Réduire le menu') + ' (Ctrl+B)'"
-  class="flex h-9 w-9 flex-none cursor-pointer items-center justify-center rounded-[9px] text-[#52694d] transition-colors
-         hover:bg-[#e6eadb] active:bg-[#dfe8d5]
-         focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#52694d]
-         max-[700px]:h-10 max-[700px]:w-10">
-  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
-       fill="none" stroke="currentColor" stroke-width="1.75"
-       stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <rect x="3" y="3" width="18" height="18" rx="2.5" />
-    <path d="M9 3v18" />
-  </svg>
-</button>
+    <aside class="wm-sidebar wm-dashboard-sidebar" [class.compact]="collapsed() && !smallScreen()" [class.wm-sidebar-open]="mobileOpen()" aria-label="Navigation principale">
+      <div class="sidebar-brand-row"><a routerLink="/workspaces" aria-label="MeshX, mes espaces" class="wm-wordmark wm-sidebar-brand sidebar-logo-link" (click)="navigated.emit()"><span class="wm-brand-logo"><img src="/brand/meshx-logo.png" alt="MeshX" width="2000" height="2000" /></span></a>
+        <button type="button" class="wm-icon-button sidebar-collapse-button" aria-controls="sidebar-nav" [attr.aria-expanded]="!collapsed()" [attr.aria-label]="collapsed() ? 'Développer le menu' : 'Réduire le menu'" title="Réduire ou développer le menu (Ctrl+B)" (click)="toggle()"><app-icon [name]="collapsed() ? 'menu' : 'back'" [size]="17" /></button>
       </div>
-
-      <nav id="sidebar-nav"
-           class="grid gap-1.5 max-[700px]:flex max-[700px]:h-full max-[700px]:w-full max-[700px]:flex-1 max-[700px]:items-center max-[700px]:justify-evenly max-[700px]:gap-1">
-        @for (item of navItems; track item.path) {
-          <a [routerLink]="item.path" routerLinkActive="active"
-             [routerLinkActiveOptions]="{ exact: item.exact }"
-             ariaCurrentWhenActive="page"
-             [attr.aria-label]="item.label" [title]="item.label"
-             class="flex min-h-11 items-center gap-[13px] whitespace-nowrap rounded-[9px] text-sm text-[#687363] no-underline transition-colors
-                    hover:bg-[#e6eadb]
-                    [&.active]:bg-[#dfe8d5] [&.active]:font-semibold [&.active]:text-[#36583a]
-                    focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#52694d]
-                    max-[700px]:h-full max-[700px]:min-h-0 max-[700px]:flex-1 max-[700px]:flex-col max-[700px]:gap-1 max-[700px]:justify-center max-[700px]:rounded-lg max-[700px]:px-1 max-[700px]:py-1 max-[700px]:text-[10px]"
-             [class]="collapsed() && !smallScreen() ? 'justify-center px-0' : 'px-3'">
-            <app-icon [name]="item.icon" [size]="19" class="shrink-0" />
-            <span [class.hidden]="collapsed() && !smallScreen()">{{ item.label }}</span>
-          </a>
-        }
+      <p class="sidebar-caption">ESPACE DE COLLABORATION</p><nav id="sidebar-nav">
+        @for (item of navItems; track item.path) { <a [routerLink]="item.path" routerLinkActive="active" [routerLinkActiveOptions]="{exact:item.exact}" ariaCurrentWhenActive="page" [attr.aria-label]="item.label" [title]="item.label" (click)="navigated.emit()"><app-icon [name]="item.icon" [size]="18" /><span class="sidebar-label">{{ item.label }}</span></a> }
       </nav>
-
-      <div class="mt-auto flex flex-col gap-2 max-[700px]:mt-0 max-[700px]:h-full max-[700px]:flex-row max-[700px]:items-center max-[700px]:border-l max-[700px]:border-[#e1ded3] max-[700px]:pl-1">
-        @if (error()) {
-          <p role="alert" class="px-1 text-xs text-red-700 max-[700px]:hidden" [class.hidden]="collapsed()">{{ error() }}</p>
-        }
-        <button type="button" (click)="logout()" [disabled]="logoutBusy()"
-          aria-label="Se déconnecter" title="Se déconnecter"
-          class="flex min-h-10 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-[9px] border border-[#ded8ca] bg-[#f7f2e9] px-3 text-sm text-[#52694d] transition-colors
-                 hover:bg-[#e6eadb]
-                 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#52694d]
-                 disabled:cursor-not-allowed disabled:opacity-60
-                 max-[700px]:h-12 max-[700px]:min-h-12 max-[700px]:w-12 max-[700px]:flex-none max-[700px]:rounded-lg max-[700px]:border-0 max-[700px]:bg-transparent max-[700px]:px-0">
-          <app-icon name="logout" [size]="17" class="shrink-0" />
-          <span class="max-[700px]:hidden" [class.hidden]="collapsed() && !smallScreen()">{{ logoutBusy() ? 'Déconnexion…' : 'Se déconnecter' }}</span>
-        </button>
+      <div class="wm-sidebar-bottom"><a routerLink="/workspaces" (click)="navigated.emit()" title="Tous mes espaces"><app-icon name="back" [size]="16" /><span class="sidebar-label">Tous mes espaces</span></a><div class="wm-sidebar-note"><app-icon name="lock" [size]="16" /><p>Un espace privé.<br /><strong>Une équipe à vous.</strong></p></div>
+        @if (showLogout()) { @if (error()) { <p role="alert" class="wm-danger-text">{{ error() }}</p> }<button type="button" class="wm-button wm-button-quiet sidebar-logout" aria-label="Se déconnecter" title="Se déconnecter" [disabled]="logoutBusy()" (click)="logout()"><app-icon name="logout" [size]="17" /><span class="sidebar-label">{{ logoutBusy() ? 'Déconnexion…' : 'Se déconnecter' }}</span></button> }
       </div>
     </aside>
   `
 })
 export class Sidebar {
+  readonly mobileOpen = input(false); readonly showLogout = input(true); readonly navigated = output<void>();
   readonly navItems = [
-    { path: '/workspace', label: 'Mon espace', icon: 'dashboard', exact: true },
+    { path: '/workspaces', label: 'Mes espaces', icon: 'dashboard', exact: true },
     { path: '/documents', label: 'Documents', icon: 'document', exact: false },
     { path: '/meetings', label: 'Réunions', icon: 'calendar', exact: false }
   ] as const;
@@ -105,7 +44,7 @@ export class Sidebar {
   }
 
   updateViewport(): void {
-    this.smallScreen.set(window.matchMedia('(max-width: 700px)').matches);
+    this.smallScreen.set(window.matchMedia('(max-width: 850px)').matches);
   }
 
   onKeydown(event: KeyboardEvent): void {

@@ -4,19 +4,22 @@ import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { DocumentDraft, DocumentDrafts } from '../../core/documents/document-drafts';
 import { Icon } from '../../shared/icon';
-import { Sidebar } from '../../shared/sidebar';
+import { DashboardShell } from '../../shared/dashboard-shell';
+import { ProjectContextStore } from '../projects/services/project-context.store';
 
 const draftDragType = 'application/x-meshx-draft';
 
 @Component({
   selector: 'app-documents-page',
-  imports: [Icon, FormsModule, Sidebar],
+  imports: [Icon, FormsModule, DashboardShell],
   templateUrl: './documents-page.html',
   styleUrl: './documents-page.css'
 })
 export class DocumentsPage {
   private readonly auth = inject(AuthService);
   private readonly storage = inject(DocumentDrafts);
+  private readonly project = inject(ProjectContextStore, { optional: true });
+  private readonly scope = this.project?.scope() ?? undefined;
   readonly drafts = signal<DocumentDraft[]>([]);
   readonly query = signal('');
   readonly activeId = signal<string | null>(null);
@@ -36,7 +39,7 @@ export class DocumentsPage {
   constructor() {
     if (!this.userId) return;
     try {
-      this.drafts.set(this.storage.read(this.userId));
+      this.drafts.set(this.storage.read(this.userId, this.scope));
     } catch {
       this.storageError.set('Les brouillons enregistrés dans ce navigateur sont illisibles.');
     }
@@ -104,7 +107,7 @@ export class DocumentsPage {
     try {
       const id = this.activeId() ?? crypto.randomUUID();
       const draft = { id, title, content: this.content() };
-      this.drafts.set(this.storage.save(this.userId, draft));
+      this.drafts.set(this.storage.save(this.userId, draft, this.scope));
       this.activeId.set(id);
       this.storageError.set('');
     } catch {

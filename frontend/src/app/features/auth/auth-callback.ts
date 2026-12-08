@@ -17,7 +17,7 @@ export class AuthCallback implements OnInit {
     await this.auth.initialize();
     if (this.route.snapshot.queryParamMap.has('error')) {
       this.error.set('La demande a été annulée, le lien a expiré ou ce fournisseur n’est pas encore disponible. Vous pouvez réessayer avec votre adresse email.');
-    } else if (this.auth.user()) { await this.router.navigateByUrl('/workspace', { replaceUrl: true }); }
+    } else if (this.auth.user()) { await this.router.navigateByUrl('/workspaces', { replaceUrl: true }); }
     else { this.error.set(this.auth.startupError() || 'Ce lien n’est plus valide. Reconnectez-vous ou demandez un nouveau lien.'); }
   }
 }

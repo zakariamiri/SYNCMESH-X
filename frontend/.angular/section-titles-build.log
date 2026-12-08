@@ -1,0 +1,42 @@
+
+> frontend@0.0.0 build
+> ng build
+
+> Building...
+√ Building...
+Initial chunk files   | Names                |  Raw size | Estimated transfer size
+chunk-2WFM4LHY.js     | -                    | 496.30 kB |               121.71 kB
+polyfills-5CFQRCPP.js | polyfills            |  34.59 kB |                11.33 kB
+styles-SW4HHHQK.css   | styles               |  22.86 kB |                 5.23 kB
+main-ZPPWWUF7.js      | main                 |   3.11 kB |                 1.06 kB
+
+                      | Initial total        | 556.85 kB |               139.33 kB
+
+Lazy chunk files      | Names                |  Raw size | Estimated transfer size
+chunk-OKXK2BZC.js     | -                    | 160.50 kB |                 8.88 kB
+chunk-IM25O65V.js     | meetings-page        |  47.94 kB |                10.04 kB
+chunk-6BOLVXGG.js     | -                    |  46.91 kB |                 9.40 kB
+chunk-QRIG7J3C.js     | auth-page            |  42.41 kB |                10.39 kB
+chunk-IEWL2XD2.js     | workspace-routes     |  35.31 kB |                 6.67 kB
+chunk-EZ4VEIVN.js     | workspaces-list      |  25.32 kB |                 7.10 kB
+chunk-CURUX3TA.js     | projects-list        |  24.63 kB |                 6.53 kB
+chunk-M2MB7XB4.js     | meeting-details-page |  22.93 kB |                 5.72 kB
+chunk-TTB2ACTB.js     | -                    |  22.62 kB |                 5.84 kB
+chunk-ENBR4DJM.js     | workspace-members    |  22.07 kB |                 5.55 kB
+chunk-EFTNZUBF.js     | documents-page       |  20.97 kB |                 5.05 kB
+chunk-IRROTLWC.js     | workspace-layout     |  15.25 kB |                 4.28 kB
+chunk-MBMYYMGX.js     | project-members      |  14.42 kB |                 4.28 kB
+chunk-ACGIVLKR.js     | -                    |  13.37 kB |                 3.91 kB
+chunk-SFTXRD5H.js     | workspace-overview   |   8.85 kB |                 3.01 kB
+...and 21 more lazy chunks files. Use "--verbose" to show all the files.
+
+Application bundle generation complete. [28.474 seconds] - 2026-12-08T10:38:19.855Z
+
+▲ [WARNING] bundle initial exceeded maximum budget. Budget 500.00 kB was not met by 56.85 kB with a total of 556.85 kB.
+
+
+▲ [WARNING] src/app/features/meetings/meetings-page.css exceeded maximum budget. Budget 8.00 kB was not met by 7.60 kB with a total of 15.60 kB.
+
+
+Output location: C:\Users\user\IdeaProjects\SYNCMESH X\frontend\dist\frontend
+

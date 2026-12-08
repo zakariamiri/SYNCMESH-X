@@ -1,0 +1,9 @@
+:host { display: block; }
+.meeting-details { min-width: 0; color: var(--wm-text); }
+.meeting-details h1 { font-family: inherit; font-size: 29px; font-weight: 620; letter-spacing: -.95px; }
+.meeting-details h2 { font-family: inherit; font-size: 14px; font-weight: 580; }
+.meeting-details h3 { font-family: inherit; }
+.meeting-details [role='dialog'] { border-radius: 10px; box-shadow: 0 12px 50px #00000020; }
+.meeting-details [role='dialog'] input { font-family: inherit; }
+.meeting-details [role='dialog'] button { font-weight: 550; }
+@media (max-width: 600px) { .meeting-details h1 { font-size: 24px; } }
