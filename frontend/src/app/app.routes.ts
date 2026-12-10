@@ -4,7 +4,7 @@ import { authGuard, guestGuard } from './core/auth/auth.guards';
 import { workspaceContextGuard } from './core/workspace/workspace-context.guard';
 
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', redirectTo: 'workspaces' },
+  { path: '', pathMatch: 'full', title: 'MeshX · Vos idées prennent vie, ensemble', loadComponent: () => import('./features/landing/landing-page').then(m => m.LandingPage) },
   { path: 'auth/login', title: 'Connexion · MeshX', canActivate: [guestGuard], loadComponent: () => import('./features/auth/auth-page').then(m => m.AuthPage), data: { mode: 'login' } },
   { path: 'auth/register', title: 'Créer un compte · MeshX', canActivate: [guestGuard], loadComponent: () => import('./features/auth/auth-page').then(m => m.AuthPage), data: { mode: 'register' } },
   { path: 'auth/forgot-password', title: 'Retrouver votre accès · MeshX', loadComponent: () => import('./features/auth/auth-page').then(m => m.AuthPage), data: { mode: 'forgot' } },

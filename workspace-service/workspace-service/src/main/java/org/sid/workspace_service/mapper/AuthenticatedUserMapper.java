@@ -8,7 +8,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 /** Converts a verified security principal into application data. */
 public final class AuthenticatedUserMapper {
     private AuthenticatedUserMapper() {}
-    private static String photo(Object value) {
+    public static String photo(Object value) {
         if(!(value instanceof String text)||text.length()>2048)return null;
         try {var uri=java.net.URI.create(text);return "https".equalsIgnoreCase(uri.getScheme())&&uri.getHost()!=null&&uri.getUserInfo()==null?uri.toString():null;}catch(IllegalArgumentException error){return null;}
     }

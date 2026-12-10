@@ -1,14 +1,16 @@
 import { computed, inject, Injectable, InjectionToken, NgZone, signal } from '@angular/core';
 import { createClient, Session, SupabaseClient } from '@supabase/supabase-js';
 
-export type SocialProvider = 'google' | 'facebook' | 'x';
+export type SocialProvider = 'google' | 'github';
 export const SUPABASE_CLIENT_FACTORY = new InjectionToken('SUPABASE_CLIENT_FACTORY', { providedIn: 'root', factory: () => createClient });
 
-export function authErrorMessage(error: unknown): string {
+export function authErrorMessage(error: unknown, provider?: SocialProvider): string {
   const code = (error as { code?: string })?.code;
+  const providerName = provider ? { google: 'Google', github: 'GitHub' }[provider] : 'Google';
   const detail = typeof (error as { message?: unknown })?.message === 'string' ? (error as { message: string }).message.toLowerCase() : '';
-  if (code === 'validation_failed' && detail.includes('missing oauth secret')) return 'Le Client Secret Google manque dans Supabase. Renseignez le champ Client Secret du fournisseur Google, puis enregistrez.';
-  if (code === 'validation_failed' && detail.includes('missing oauth client')) return 'Le Client ID Google manque dans Supabase. Renseignez le Client ID du fournisseur Google, puis enregistrez.';
+  if (code === 'validation_failed' && detail.includes('missing oauth secret')) return `Le Client Secret ${providerName} manque dans Supabase. Renseignez le champ Client Secret du fournisseur ${providerName}, puis enregistrez.`;
+  if (code === 'validation_failed' && detail.includes('missing oauth client')) return `Le Client ID ${providerName} manque dans Supabase. Renseignez le Client ID du fournisseur ${providerName}, puis enregistrez.`;
+  if (code === 'provider_disabled' && provider) return `La connexion ${providerName} n’est pas encore activée. Utilisez votre adresse email en attendant.`;
   const messages: Record<string, string> = {
     invalid_credentials: 'L’adresse email ou le mot de passe est incorrect.',
     email_not_confirmed: 'Confirmez votre adresse email avant de vous connecter.',
@@ -99,6 +101,7 @@ export class AuthService {
   }
 
   async signInWithProvider(provider: SocialProvider): Promise<void> {
+    await this.initialize();
     const auth = this.auth();
     // Prevent navigating to a raw provider_disabled error page on Supabase.
     const settingsResponse = await fetch(`${this.serviceUrl}/auth/v1/settings`, { headers: { apikey: this.publicKey }, signal: AbortSignal.timeout(8000) });
@@ -106,7 +109,11 @@ export class AuthService {
     const settings = await settingsResponse.json() as { external?: Record<string, boolean> };
     if (settings.external?.[provider] !== true) throw { code: 'provider_disabled' };
     const { error } = await auth.signInWithOAuth({
-      provider, options: { redirectTo: `${location.origin}/auth/callback`, ...(provider === 'google' ? { queryParams: { prompt: 'select_account' } } : {}) }
+      provider, options: {
+        redirectTo: `${location.origin}/auth/callback`,
+        ...(provider === 'google' ? { queryParams: { prompt: 'select_account' } } : {}),
+        ...(provider === 'github' ? { scopes: 'read:user user:email' } : {})
+      }
     });
     if (error) throw error;
   }

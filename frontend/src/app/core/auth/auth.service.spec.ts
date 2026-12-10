@@ -19,7 +19,7 @@ describe('Supabase authentication', () => {
     auth.signInWithOAuth.and.resolveTo({ data: {}, error: null });
     auth.signOut.and.resolveTo({ error: null });
     factory = jasmine.createSpy('createClient').and.returnValue({ auth });
-    fetchSpy = spyOn(window, 'fetch').and.callFake(async (url) => new Response(JSON.stringify(String(url).endsWith('/settings') ? { external: { google: true, facebook: true, x: true } } : { supabaseUrl: 'https://unit.supabase.co', supabasePublishableKey: 'sb_publishable_unit' })));
+    fetchSpy = spyOn(window, 'fetch').and.callFake(async (url) => new Response(JSON.stringify(String(url).endsWith('/settings') ? { external: { google: true, github: true } } : { supabaseUrl: 'https://unit.supabase.co', supabasePublishableKey: 'sb_publishable_unit' })));
     TestBed.configureTestingModule({ providers: [{ provide: SUPABASE_CLIENT_FACTORY, useValue: factory }] });
     service = TestBed.inject(AuthService);
   });
@@ -43,9 +43,9 @@ describe('Supabase authentication', () => {
     expect(auth.signUp.calls.mostRecent().args[0].options.data.full_name).toBe('New Member');
     expect(auth.signUp.calls.mostRecent().args[0].options.emailRedirectTo).toBe(`${location.origin}/auth/callback`);
   });
-  it('uses the current X OAuth 2.0 provider and the local callback', async () => {
-    await service.initialize(); await service.signInWithProvider('x');
-    expect(auth.signInWithOAuth).toHaveBeenCalledWith({ provider: 'x', options: { redirectTo: `${location.origin}/auth/callback` } });
+  it('uses GitHub with profile/email scopes and the local callback', async () => {
+    await service.initialize(); await service.signInWithProvider('github');
+    expect(auth.signInWithOAuth).toHaveBeenCalledWith({ provider: 'github', options: { redirectTo: `${location.origin}/auth/callback`, scopes: 'read:user user:email' } });
   });
   it('keeps the user on the form when a social provider is disabled', async () => {
     await service.initialize();

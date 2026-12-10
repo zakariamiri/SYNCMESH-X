@@ -1,0 +1,23 @@
+<header class="public-header">
+  <div class="header-inner">
+    <landing-brand />
+    <nav class="desktop-nav" aria-label="Navigation principale">
+      @for (link of links; track link.href) { <a [href]="link.href">{{ link.label }}</a> }
+    </nav>
+    <div class="header-actions">
+      @if (connected()) {
+        <a class="header-cta" routerLink="/workspaces">Mon espace <app-icon name="arrowUp" [size]="15" /></a>
+      } @else {
+        <a class="login-link" routerLink="/auth/login">Se connecter</a>
+        <a class="header-cta" routerLink="/auth/register">Créer un compte <app-icon name="chevron" [size]="15" /></a>
+      }
+      <button #menuToggle class="menu-toggle" type="button" aria-controls="landing-mobile-nav" [attr.aria-expanded]="mobileOpen()" [attr.aria-label]="mobileOpen() ? 'Fermer le menu' : 'Ouvrir le menu'" (click)="mobileOpen.set(!mobileOpen())"><app-icon [name]="mobileOpen() ? 'close' : 'menu'" [size]="23" /></button>
+    </div>
+  </div>
+  @if (mobileOpen()) {
+    <nav id="landing-mobile-nav" class="mobile-nav" aria-label="Navigation mobile">
+      @for (link of links; track link.href) { <a [href]="link.href" (click)="mobileOpen.set(false)">{{ link.label }} <app-icon name="chevron" [size]="16" /></a> }
+      @if (!connected()) { <a routerLink="/auth/login" (click)="mobileOpen.set(false)">Se connecter <app-icon name="user" [size]="16" /></a> }
+    </nav>
+  }
+</header>

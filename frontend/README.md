@@ -37,10 +37,9 @@ Dans **Authentication → Providers** :
 
 - **Email** : inscription email/mot de passe ; confirmation d’email activée. Configurer un SMTP adapté avant utilisation publique.
 - **Google** : activer le fournisseur avec le Client ID et le secret créés dans Google Cloud.
-- **Facebook** : activer le fournisseur avec les identifiants de l’application Meta et les permissions appropriées.
-- **X / Twitter OAuth 2.0** : activer le fournisseur `x` avec ses identifiants OAuth 2.0 et la demande d’adresse email selon la configuration X. Le fournisseur historique `twitter` n’est pas utilisé.
+- **GitHub** : créer une OAuth App dans GitHub → Settings → Developer settings → OAuth Apps → New OAuth App. Nom : `MeshX` ; Homepage URL : `http://localhost:4200` ; Authorization callback URL : l’URL Supabase ci-dessous. Copier le Client ID et générer un Client Secret, puis les renseigner dans Supabase → Authentication → Sign In / Providers → GitHub et activer le fournisseur. L’application demande uniquement le profil et l’adresse email, sans accès aux dépôts.
 
-Dans chaque console Google / Meta / X, l’URL de retour OAuth pointe vers **Supabase**, et non directement vers Angular :
+Dans chaque console Google / GitHub, l’URL de retour OAuth pointe vers **Supabase**, et non directement vers Angular :
 
 ```text
 https://ndcunemopvpdwvuvxanm.supabase.co/auth/v1/callback
@@ -48,13 +47,15 @@ https://ndcunemopvpdwvuvxanm.supabase.co/auth/v1/callback
 
 Les secrets de ces applications se saisissent uniquement dans le tableau de bord Supabase. Une clé publique ne permet pas d’activer ces fournisseurs. Le frontend vérifie leur disponibilité et affiche un message si le fournisseur n’est pas activé.
 
-État observé pendant le développement : inscription email autorisée, confirmation nécessaire ; Google et Facebook désactivés, X non activé. Aucun réglage distant ni compte utilisateur n’a été créé par l’implémentation.
+
+Le remplacement de X par GitHub est effectué dans Angular. L’activation distante de GitHub nécessite les identifiants de son application OAuth ; aucun compte ni fournisseur distant n’est créé automatiquement.
 
 Pour l’email, aligner la politique serveur de mots de passe sur le formulaire : au moins 8 caractères, une majuscule, une minuscule et un chiffre. Le contrôle client améliore l’expérience ; la politique serveur reste obligatoire.
 
 ## Parcours livrés
 
-- `/auth/login` : email/mot de passe et Google/Facebook/X, gestion des erreurs et visibilité du mot de passe.
+- `/` : landing page publique, aperçu illustratif interactif, FAQ et accès aux parcours existants. Les fonctionnalités en développement sont signalées. Le CTA final ouvre l’éditeur de création d’espace existant pour un utilisateur connecté, via `/workspaces?create=1`.
+- `/auth/login` : email/mot de passe et Google/GitHub, gestion des erreurs et visibilité du mot de passe.
 - `/auth/register` : nom complet, email, mot de passe, confirmation d’email et renvoi de confirmation.
 - `/auth/forgot-password` : demande de réinitialisation avec réponse neutre concernant l’existence d’un compte.
 - `/auth/reset-password` : nouveau mot de passe à partir d’un lien valide.
@@ -103,8 +104,7 @@ Workspace Service valide maintenant les JWT Supabase (issuer, signature, audienc
 
 - https://supabase.com/docs/guides/auth
 - https://supabase.com/docs/guides/auth/social-sign-in/auth-google
-- https://supabase.com/docs/guides/auth/social-sign-in/auth-facebook
-- https://supabase.com/docs/guides/auth/social-sign-in/auth-twitter
+- https://supabase.com/docs/guides/auth/social-sign-in/auth-github
 - https://supabase.com/docs/guides/auth/redirect-urls
 - https://tailwindcss.com/docs/installation/framework-guides/angular
 

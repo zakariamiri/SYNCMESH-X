@@ -7,7 +7,12 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "test:workspaces": "node tests/run-workspace-tests.mjs"
+    "test:auth": "node tests/run-social-auth-tests.mjs",
+    "test:landing": "node tests/run-landing-tests.mjs",
+    "test:workspaces": "node tests/run-workspace-tests.mjs",
+    "test:kanban": "node tests/run-kanban-tests.mjs",
+    "test:overview": "node tests/run-overview-tests.mjs",
+    "test:project-overview": "node tests/run-project-overview-tests.mjs"
   },
   "prettier": {
     "overrides": [
@@ -21,6 +26,7 @@
   },
   "private": true,
   "dependencies": {
+    "@angular/cdk": "^20.1.4",
     "@angular/common": "^20.1.0",
     "@angular/compiler": "^20.1.0",
     "@angular/core": "^20.1.0",

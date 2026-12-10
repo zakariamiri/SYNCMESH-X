@@ -1,0 +1,16 @@
+<dialog #panel class="task-panel" aria-labelledby="task-detail-title" (cancel)="close($event)">
+<header class="panel-header"><div><app-icon name="board" [size]="16" /><span id="task-detail-title">Détail de la tâche</span></div><button type="button" class="wm-icon-button" aria-label="Fermer le détail" [disabled]="store.busy()" (click)="close()"><app-icon name="close" [size]="19" /></button></header>
+@if(store.selectedTask();as task){<div class="panel-scroll">
+<div class="task-meta"><span>{{task.archived?'Archivée':'Tâche du projet'}}</span><time>Créée le {{task.createdAt | date:'dd/MM/yyyy'}}</time></div>
+@if(store.error()){<p class="panel-error" role="alert">{{store.error()}}</p>}
+@if(store.notice()){<p class="panel-notice" role="status">{{store.notice()}}</p>}
+<kb-task-form [board]="store.board()!" [task]="task" [disabled]="!task.canEdit||task.archived" [busy]="store.busy()||store.loading()" (saved)="save($event)" />
+<div class="task-actions">@if(task.canEdit){<button class="wm-button" type="button" [disabled]="store.busy()" (click)="action.set(task.archived?'restore':'archive')"><app-icon [name]="task.archived?'restore':'archive'" [size]="14" />{{task.archived?'Restaurer':'Archiver'}}</button>}@if(task.canDelete){<button type="button" class="wm-button danger" [disabled]="store.busy()" (click)="action.set('delete')"><app-icon name="trash" [size]="14" />Supprimer définitivement</button>}</div>
+@if(action()){<div class="action-confirm">@if(action()==='delete'){<strong>Suppression définitive</strong><p>La tâche, ses commentaires et son historique seront supprimés. Les documents et fichiers externes seront conservés.</p><label>Saisissez « {{task.title}} »<input [ngModel]="confirmation()" (ngModelChange)="confirmation.set($event)" /></label>}@else{<strong>{{task.archived?'Restaurer cette tâche ?':'Archiver cette tâche ?'}}</strong><p>{{task.archived?'Elle retrouvera sa colonne dans le tableau actif.':'Elle restera accessible dans les tâches archivées.'}}</p>}<div><button class="wm-button" [disabled]="store.busy()" (click)="action.set('')">Annuler</button><button class="wm-button" [disabled]="store.busy()||(action()==='delete'&&confirmation()!==task.title)" (click)="action()==='delete'?remove():archive()">Confirmer</button></div></div>}
+<nav class="detail-tabs" aria-label="Échanges de la tâche"><button [class.selected]="section()==='comments'" (click)="section.set('comments')">Commentaires</button><button [class.selected]="section()==='activity'" (click)="section.set('activity')">Historique</button></nav>
+@if(store.detailError()){<p class="panel-error" role="alert">{{store.detailError()}}<button class="wm-button" (click)="store.loadDetail()">Réessayer</button></p>}
+@if(store.detailLoading()&&!store.detail()){<p class="muted" role="status">Chargement des échanges…</p>}
+@if(section()==='comments'){<kb-task-comments />}@else{<kb-task-activity />}
+<section class="linked-resources"><h3>Ressources liées</h3><div><app-icon name="document" [size]="15" /><span>Documents liés</span><small>Intégration à venir</small></div><div><app-icon name="attachment" [size]="15" /><span>Fichiers liés</span><small>Intégration à venir</small></div></section>
+</div>}
+</dialog>

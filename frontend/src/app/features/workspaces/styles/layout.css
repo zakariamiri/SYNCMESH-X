@@ -13,10 +13,11 @@
 .wm-switcher .wm-menu-panel a > span { flex: 1; overflow: hidden; text-overflow: ellipsis; }
 .wm-nav-label { color: var(--wm-muted); font-size: 8px; letter-spacing: .1em; font-weight: 600; padding: 0 12px; margin-bottom: 9px !important; }
 .wm-sidebar nav { display: grid; gap: 4px; }
-.wm-sidebar nav > a, .wm-sidebar-bottom > a { display: flex; align-items: center; gap: 10px; padding: 10px 12px; color: var(--wm-muted); border-radius: 6px; font-size: 11px; }
+.wm-sidebar nav > a, .wm-sidebar-bottom > a { display: flex; align-items: center; gap: 10px; padding: 10px 12px; color: #111111; border-radius: 6px; font-size: 13px; font-weight: 450; }
 .wm-sidebar nav > a:hover, .wm-sidebar-bottom > a:hover { background: var(--wm-hover); }
-.wm-sidebar nav > a.active { background: var(--wm-accent-soft); color: var(--wm-accent); font-weight: 550; }
-.wm-nav-count { margin-left: auto; font-size: 9px; color: var(--wm-muted); }
+.wm-sidebar nav > a.active { background: var(--wm-accent-soft); color: #111111; font-weight: 600; }
+.wm-sidebar nav > a > app-icon, .wm-sidebar-bottom > a > app-icon { color: var(--wm-accent, #285842); }
+.wm-nav-count { margin-left: auto; font-size: 11px; color: #111111; }
 .wm-sidebar-bottom { margin-top: auto; padding-top: 25px; }
 .wm-sidebar-note { display: flex; gap: 10px; margin: 20px 8px 0; padding-top: 18px; border-top: 1px solid var(--wm-border); color: var(--wm-muted); font-size: 10px; line-height: 1.7; }
 .wm-sidebar-note strong { font-weight: 450; color: var(--wm-text); }

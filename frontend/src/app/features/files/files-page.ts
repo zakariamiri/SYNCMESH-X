@@ -50,7 +50,7 @@ const uploadErrors: Partial<Record<number, string>> = {
   imports: [DatePipe, NgTemplateOutlet, Icon, Sidebar],
   providers: [FilesApi],
   templateUrl: './files-page.html',
-  styleUrl: './files-page.css'
+  styleUrls: ['./files-page.css', './files-dashboard.css']
 })
 export class FilesPage {
   private readonly api = inject(FilesApi);

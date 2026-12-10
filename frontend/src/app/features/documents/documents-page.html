@@ -8,16 +8,17 @@
         </div>
       </div>
       <div class="heading-actions">
-        <label class="search-field">
-          <app-icon name="search" [size]="18" />
-          <input type="search" aria-label="Rechercher un document" placeholder="Rechercher un document…"
-            [ngModel]="query()" (ngModelChange)="query.set($event)" />
-        </label>
+
         <button class="primary-button" type="button" (click)="open()" [disabled]="editing()">
           <app-icon name="plus" [size]="17" /> Nouveau document
         </button>
       </div>
     </header>
+    <div class="documents-filterbar"><div class="documents-library-label"><app-icon name="layers" [size]="17" /><span>Bibliothèque <small>Enregistrée dans ce navigateur</small></span></div>        <label class="search-field">
+          <app-icon name="search" [size]="18" />
+          <input type="search" aria-label="Rechercher un document" placeholder="Rechercher un document…"
+            [ngModel]="query()" (ngModelChange)="query.set($event)" />
+        </label></div>
 
     @if (storageError()) {
       <div class="feedback error" role="alert">{{ storageError() }}</div>

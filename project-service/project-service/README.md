@@ -49,7 +49,7 @@ Liste : search, status=ACTIVE|ARCHIVED, page (base 0), size (1–100, défaut 12
 - Jeton absent/invalide/expiré : 401. Conflit de version : 409. Dépendance indisponible : 503.
 - Le DELETE vérifie l’accès et l’existence, puis refuse. Aucune ressource d’un autre microservice n’est effacée ; aucune action Supprimer n’est exposée dans l’interface. L’archivage est l’action sûre prévue pour cette version.
 
-Les références logiques restent extensibles pour les futurs modules. Aucun Kanban, tâche, document, fichier, réunion IA ou statistique fictive n’est ajouté.
+La gestion des projets reste indépendante des documents, fichiers et réunions. Le module Kanban est maintenant décrit dans [KANBAN.md](KANBAN.md) : tâches, colonnes, équipes, historique et navigation du projet.
 
 ## Validation
 

@@ -1,6 +1,7 @@
 import { Component, computed, DestroyRef, inject, SecurityContext, signal } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { DocumentDraft, DocumentDrafts } from '../../core/documents/document-drafts';
 import { DocumentsApi } from '../../core/documents/documents-api';
@@ -14,7 +15,7 @@ const draftDragType = 'application/x-meshx-draft';
   selector: 'app-documents-page',
   imports: [Icon, FormsModule, DashboardShell],
   templateUrl: './documents-page.html',
-  styleUrl: './documents-page.css'
+  styleUrls: ['./documents-page.css', './documents-dashboard.css']
 })
 export class DocumentsPage {
   private readonly auth = inject(AuthService);
@@ -22,6 +23,7 @@ export class DocumentsPage {
   private readonly project = inject(ProjectContextStore, { optional: true });
   private readonly scope = this.project?.scope() ?? undefined;
   private readonly api = inject(DocumentsApi);
+  private readonly route = inject(ActivatedRoute, { optional: true });
   private readonly sanitizer = inject(DomSanitizer);
   readonly richEditing = signal(false);
   readonly pageCount = signal(1);
@@ -83,6 +85,8 @@ export class DocumentsPage {
     if (!this.userId) return;
     try {
       this.drafts.set(this.storage.read(this.userId, this.scope));
+      const requested = this.route?.snapshot.queryParamMap.get('draft');
+      if (requested && this.drafts().some(draft => draft.id === requested)) this.activeId.set(requested);
     } catch {
       this.storageError.set('Les brouillons enregistrés dans ce navigateur sont illisibles.');
     }

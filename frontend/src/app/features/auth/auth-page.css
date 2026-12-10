@@ -23,11 +23,8 @@ h1 > .full-title, h1 > .compact-title { color: inherit; }
 .social-button { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 45px; border: 1px solid #dcded3; border-radius: 8px; background: #fffefa; color: #444b40; font-size: .8125rem; font-weight: 550; transition: border-color .2s, background .2s, transform .2s; }
 .social-button:hover:not(:disabled) { border-color: #9faa93; background: white; transform: translateY(-1px); }
 .google-button { min-height: 48px; font-size: .875rem; }
-.facebook-button { background: #0866ff; border-color: #0866ff; color: #fff; }
-.facebook-button svg path { fill: currentColor; }
-.facebook-button:hover:not(:disabled) { background: #0756d6; border-color: #0756d6; }
-.x-button { background: #111; border-color: #111; color: #fff; }
-.x-button:hover:not(:disabled) { background: #292929; border-color: #292929; }
+.github-button { background: #111; border-color: #111; color: #fff; }
+.github-button:hover:not(:disabled) { background: #292929; border-color: #292929; }
 .login-button { background: var(--color-tangerine); border-color: var(--color-tangerine); color: #fff; box-shadow: 0 3px 0 #d8321c; }
 .login-button:hover:not(:disabled) { background: #ff573e; box-shadow: 0 4px 0 #d8321c; }
 .divider { display: flex; align-items: center; gap: 13px; margin: 22px 0; color: #9a9a8d; font-size: .6875rem; }

@@ -1,0 +1,9 @@
+<form [formGroup]="form" (ngSubmit)="submit()" class="task-form">
+<label class="full">Titre <span>*</span><input autofocus formControlName="title" placeholder="Que faut-il réaliser ?" maxlength="200" />@if(form.controls.title.touched&&form.controls.title.invalid){<small class="invalid">Saisissez un titre de 1 à 200 caractères.</small>}</label>
+<label class="full">Description<textarea formControlName="description" rows="5" placeholder="Contexte, étapes et résultat attendu…" maxlength="10000"></textarea></label>
+<div class="form-row"><label>Colonne<select formControlName="columnId">@for(column of board().columns;track column.id){<option [value]="column.id">{{column.name}}</option>}</select></label><label>Priorité<select formControlName="priority">@for(priority of priorities;track priority.value){<option [value]="priority.value">{{priority.label}}</option>}</select></label></div>
+<label>Échéance<input type="date" formControlName="dueDate" /></label>
+<div class="full"><span class="field-label">Responsables</span><kb-assignee-selector [members]="board().people" [selected]="form.controls.assigneeIds.value" [disabled]="disabled()||busy()||!board().canAssign" (changed)="form.controls.assigneeIds.setValue($event); form.markAsDirty()" />@if(!board().canAssign){<small>L’affectation est gérée par les administrateurs de l’espace.</small>}</div>
+<label class="full">Étiquettes<input formControlName="labels" placeholder="Ex. Backend, Design — séparées par une virgule" />@if(form.controls.labels.invalid){<small class="invalid">8 étiquettes maximum, de 32 caractères chacune.</small>}</label>
+@if(!disabled()){<footer><button type="button" class="wm-button" [disabled]="busy()" (click)="reset()">Réinitialiser</button><button type="submit" class="wm-button wm-button-primary" [disabled]="busy()||form.invalid">{{busy()?'Enregistrement…':label()}}</button></footer>}
+</form>

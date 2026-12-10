@@ -56,7 +56,7 @@ export class AuthPage {
   async social(provider: SocialProvider): Promise<void> {
     if (this.busy()) return; this.error.set(''); this.socialFailure.set(false); this.busy.set(provider);
     try { await this.auth.signInWithProvider(provider); }
-    catch (error) { this.socialFailure.set(true); this.error.set(authErrorMessage(error)); }
+    catch (error) { this.socialFailure.set(true); this.error.set(authErrorMessage(error, provider)); }
     finally { this.busy.set(null); }
   }
   async resend(): Promise<void> {

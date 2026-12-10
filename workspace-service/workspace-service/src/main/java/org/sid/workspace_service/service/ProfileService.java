@@ -31,7 +31,8 @@ public class ProfileService {
                     WorkspaceProfile profile = repository.findById(id)
                             .orElseGet(() -> new WorkspaceProfile(id, identity.email(), identity.displayName()));
                     profile.syncEmail(identity.email());
-                    profile.syncAvatarUrl(identity.avatarUrl());
+                    // Linked Google identities may have a photo even when an older JWT omits it.
+                    if(identity.avatarUrl()!=null)profile.syncAvatarUrl(identity.avatarUrl());
                     return ProfileMapper.toResponse(repository.saveAndFlush(profile));
                 });
             } catch (DataIntegrityViolationException | ObjectOptimisticLockingFailureException conflict) {

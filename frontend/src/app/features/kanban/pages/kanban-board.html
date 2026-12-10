@@ -1,0 +1,37 @@
+<section class="kanban-page" aria-labelledby="kanban-title">
+<header class="kanban-header"><div><h1 id="kanban-title" class="wm-title-accent">Kanban</h1><p>Organisez le travail et avancez ensemble, une tâche à la fois.</p></div><div class="header-actions">
+@if(store.board();as board){<div class="board-team" aria-label="Membres du projet">@for(person of board.people.slice(0,4);track person.userId){<span class="team-avatar" [title]="person.displayName"><app-profile-avatar [name]="person.displayName" [url]="person.avatarUrl" /></span>}@if(board.people.length>4){<span class="team-avatar count">+{{board.people.length-4}}</span>}</div>
+@if(board.canCreate){<button class="wm-button wm-button-primary" [disabled]="store.busy()||store.loading()" (click)="newTask()"><app-icon name="plus" [size]="16" />Nouvelle tâche</button>}}</div></header>
+@if(store.error()&&!store.selectedId()&&!create()&&!columnDialog()&&!rename()){<div class="wm-alert wm-alert-error" role="alert"><app-icon name="alert" [size]="16" />{{store.error()}}<button class="wm-button" [disabled]="store.busy()||store.loading()" (click)="store.reload()">Actualiser</button></div>}
+@if(store.notice()&&!store.selectedId()){<p class="save-notice" role="status"><app-icon name="circleCheck" [size]="14" />{{store.notice()}}</p>}
+@if(store.loading()&&!store.board()){<div class="board-loading" role="status"><app-icon name="loader" />Chargement du tableau…</div>}
+@if(store.board();as board){
+<div class="board-toolbar"><div class="board-heading"><app-icon name="board" [size]="16" /><h2>{{board.name}}</h2><span>{{store.visibleTasks().length}} tâche{{store.visibleTasks().length>1?'s':''}}</span></div><div class="board-controls">
+<div class="board-tabs" aria-label="État des tâches"><button [class.selected]="!store.filters().archived" (click)="store.changeFilter('archived',false)">Actives</button><button [class.selected]="store.filters().archived" (click)="store.changeFilter('archived',true)">Archivées</button></div>
+<button class="wm-icon-button" aria-label="Actualiser le tableau" title="Actualiser" [disabled]="store.busy()||store.loading()" (click)="store.reload()"><app-icon name="refresh" [size]="16" /></button>
+@if(board.canManage){<details class="board-menu"><summary aria-label="Menu du tableau" title="Menu du tableau"><app-icon name="more" [size]="18" /></summary><div><button (click)="configureColumn(null)"><app-icon name="plus" [size]="14" />Ajouter une colonne</button><button (click)="boardName.set(board.name); rename.set(true)"><app-icon name="pencil" [size]="14" />Renommer le tableau</button></div></details>}
+</div></div>
+<kb-kanban-filters [value]="store.filters()" [people]="board.people" (changed)="store.filters.set($event)" (reset)="store.resetFilters()" />
+@if(store.filtered()){<p class="filter-note">Déplacement désactivé pendant le filtrage pour préserver l’ordre des tâches.<button (click)="store.resetFilters()">Effacer les filtres</button></p>}
+@if(readOnly()){<p class="filter-note"><app-icon name="lock" [size]="13" />Vous consultez ce tableau en lecture seule.</p>}
+<div class="board-scroll" tabindex="0" aria-label="Colonnes du tableau Kanban">
+<div class="board-columns" cdkDropList cdkDropListOrientation="horizontal" [cdkDropListData]="board.columns" [cdkDropListDisabled]="!board.canManage||store.busy()||store.loading()" (cdkDropListDropped)="dropColumn($event)">
+@for(column of board.columns;track column.id){<section class="kanban-column" cdkDrag [cdkDragData]="column" [cdkDragDisabled]="!board.canManage||store.busy()||store.loading()" [attr.aria-label]="column.name">
+<header class="column-header"><div class="column-name" cdkDragHandle [cdkDragHandleDisabled]="!board.canManage"><i [style.background]="column.color"></i><h3>{{column.name}}</h3><span>{{tasks(column.id).length}}</span></div><div class="column-actions">
+@if(board.canCreate&&!store.filters().archived){<button type="button" class="mini-button" [attr.aria-label]="'Ajouter une tâche dans '+column.name" [disabled]="store.busy()||store.loading()" (click)="newTask(column.id)"><app-icon name="plus" [size]="15" /></button>}
+@if(board.canManage){<details class="column-menu"><summary [attr.aria-label]="'Options de la colonne '+column.name"><app-icon name="more" [size]="16" /></summary><div>
+<button (click)="configureColumn(column)"><app-icon name="pencil" [size]="13" />Modifier la colonne</button>
+<button [disabled]="$first||store.busy()" (click)="shiftColumn(column,-1)">Déplacer à gauche</button><button [disabled]="$last||store.busy()" (click)="shiftColumn(column,1)">Déplacer à droite</button>
+<button class="danger" [disabled]="board.columns.length===1" (click)="configureColumn(column,true)"><app-icon name="trash" [size]="13" />Supprimer</button></div></details>}
+</div></header>
+<kb-kanban-column [column]="column" [tasks]="tasks(column.id)" [people]="board.people" [connected]="columnIds()" [filtered]="store.filtered()" [disabled]="store.busy()||store.loading()||store.filtered()||readOnly()" (dropped)="dropTask(column,$event)" (opened)="openTask($event)" />
+@if(board.canCreate&&!store.filters().archived){<button class="quick-add" [disabled]="store.busy()||store.loading()" (click)="newTask(column.id)"><app-icon name="plus" [size]="14" />Ajouter une tâche</button>}
+</section>}
+@if(board.canManage){<button class="add-column" [disabled]="store.busy()||store.loading()" (click)="configureColumn(null)"><app-icon name="plus" [size]="16" />Nouvelle colonne</button>}
+</div></div>
+}
+</section>
+@if(create()&&store.board();as board){<wm-dialog title="Nouvelle tâche" [description]="store.context.project()?.name || ''" [busy]="store.busy()" (closed)="create.set(false)"><div class="create-task-body">@if(store.error()){<p class="dialog-error" role="alert">{{store.error()}}</p>}<kb-task-form [board]="store.board()!" [columnId]="initialColumn()" [disabled]="!store.board()?.canCreate" [busy]="store.busy()||store.loading()" label="Créer la tâche" (saved)="createTask($event)" /></div></wm-dialog>}
+@if(columnDialog()){<kb-column-settings [column]="editingColumn()" [remove]="deletingColumn()" (closed)="columnDialog.set(false)" />}
+@if(store.selectedTask()){<kb-task-details (closed)="closeTask()" />}
+@if(rename()){<wm-dialog title="Renommer le tableau" [busy]="store.busy()" (closed)="rename.set(false)"><form class="rename-form" (ngSubmit)="renameBoard()"><label>Nom du tableau<input name="name" [ngModel]="boardName()" (ngModelChange)="boardName.set($event)" maxlength="120" required /></label>@if(store.error()){<p class="dialog-error" role="alert">{{store.error()}}</p>}<button class="wm-button wm-button-primary" [disabled]="store.busy()||!boardName().trim()" type="submit">Enregistrer</button></form></wm-dialog>}

@@ -2,7 +2,7 @@
 .wm {
   color-scheme: light; --wm-bg: #f8f7f2; --wm-sidebar: #f0f1e9; --wm-surface: #eef0e6; --wm-text: #25392f;
   --wm-muted: #707a6d; --wm-border: #dfe3d6; --wm-accent: #285842; --wm-accent-soft: #e7edde;
-  --wm-hover: #edf0e6; --wm-danger: #b54432; --wm-success: #2c7654;
+  --wm-orange: #ff4328; --wm-orange-hover: #ed3b23; --wm-hover: #edf0e6; --wm-danger: #b54432; --wm-success: #2c7654;
   display: block; min-height: 100dvh; background: var(--wm-bg); color: var(--wm-text);
   font-family: 'Inter Variable', Inter, sans-serif; font-size: 13px; line-height: 1.5;
 }

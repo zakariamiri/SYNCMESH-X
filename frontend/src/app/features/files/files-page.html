@@ -24,13 +24,14 @@
         <div>
           @if (!projectContext) { <nav class="breadcrumbs" aria-label="Fil d’Ariane">Espace de travail <app-icon name="chevron" [size]="13" /> {{ showTrash() ? 'Corbeille' : 'Fichiers' }}</nav> }
           <h1 [class.wm-title-accent]="projectContext">{{ showTrash() ? 'Corbeille' : projectContext ? 'Fichiers du projet' : 'Mes fichiers' }}</h1>
+          <p class="files-description">{{ showTrash() ? 'Retrouvez les fichiers supprimés et restaurez ceux à conserver.' : 'Organisez et retrouvez les ressources de votre équipe.' }}</p>
         </div>
         <div class="library-actions files-heading-actions">
-          @if (projectContext) { <ng-container [ngTemplateOutlet]="fileSearch" /> }
-          <button class="library-button" type="button" (click)="switchLibrary(!showTrash())">
+
+          @if (!projectContext) { <button class="library-button" type="button" (click)="switchLibrary(!showTrash())">
             <app-icon [name]="showTrash() ? 'folder' : 'trash'" [size]="18" />
             {{ showTrash() ? (projectContext ? 'Fichiers du projet' : 'Mes fichiers') : 'Corbeille' }}
-          </button>
+          </button> }
           @if (!showTrash() && projectContext?.project()?.status !== 'ARCHIVED') {
             <button class="primary-button new-button" type="button" (click)="fileInput.click()" [disabled]="uploading()">
               <app-icon name="plus" [size]="18" /> {{ projectContext ? 'Déposer un fichier' : 'Nouveau' }}
@@ -38,6 +39,7 @@
           }
         </div>
       </header>
+      @if (projectContext) { <div class="files-filterbar"><div class="files-library-tabs" role="group" aria-label="Bibliothèque de fichiers"><button class="library-button" type="button" [attr.aria-pressed]="!showTrash()" (click)="switchLibrary(false)"><app-icon name="folder" [size]="16" />Fichiers</button><button class="library-button" type="button" [attr.aria-pressed]="showTrash()" (click)="switchLibrary(true)"><app-icon name="trash" [size]="16" />Corbeille</button></div><ng-container [ngTemplateOutlet]="fileSearch" /></div> }
 
 
       @if (showTrash()) {
@@ -96,7 +98,7 @@
               [attr.aria-pressed]="category() === item.tone"
               (click)="category.set(category() === item.tone ? null : item.tone)">
               <span class="category-icon"><app-icon [name]="item.icon" [size]="18" /></span>
-              {{ item.label }}
+              <span class="category-label">{{ item.label }}</span><app-icon class="category-indicator" [name]="category() === item.tone ? 'check' : 'chevron'" [size]="14" />
             </button>
           }
         </div>

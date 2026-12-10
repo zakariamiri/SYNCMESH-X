@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { Icon } from '../../../shared/icon';
 import { WorkspaceDate } from '../components/workspace-date';
@@ -23,6 +23,7 @@ import { WorkspaceUi } from '../services/workspace-ui';
 })
 export class WorkspacesList implements OnInit {
   readonly store = inject(WorkspaceStore); readonly ui = inject(WorkspaceUi); private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   readonly userName = computed(() => {
     const user = this.store.auth.user();
     const metadata = user?.user_metadata ?? {};
@@ -38,7 +39,13 @@ export class WorkspacesList implements OnInit {
   readonly invalidDateRange = computed(() => !!this.createdFrom() && !!this.createdTo() && this.createdFrom() > this.createdTo());
   readonly visible = computed(() => filterWorkspaces(this.store.workspaces(), { search: this.search(), archived: this.filter() === 'archived', role: this.role(), createdFrom: this.createdFrom(), createdTo: this.createdTo(), sort: this.sort() }));
   resetFilters(): void { this.search.set(''); this.createdFrom.set(''); this.createdTo.set(''); this.role.set(''); this.sort.set('recent'); }
-  ngOnInit(): void { void this.store.loadList(); }
+  ngOnInit(): void {
+    void this.store.loadList();
+    if (this.route.snapshot.queryParamMap.get('create') === '1') {
+      this.ui.editor.set(null);
+      void this.router.navigate([], { relativeTo: this.route, queryParams: { create: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    }
+  }
   closeMenu(event: Event): void { (event.currentTarget as HTMLElement).closest('details')?.removeAttribute('open'); }
   archive(workspace: Workspace): void { this.ui.confirmation.set({ title: workspace.archived ? 'Restaurer cet espace ?' : 'Archiver cet espace ?', description: workspace.archived ? 'Les membres pourront de nouveau accéder aux actions de gestion.' : 'Les informations restent consultables. Vous pourrez restaurer cet espace à tout moment.', label: workspace.archived ? 'Restaurer l’espace' : 'Archiver l’espace', action: () => this.store.archive(workspace) }); }
   remove(workspace: Workspace, leave = false): void { this.ui.confirmation.set({ title: leave ? 'Quitter cet espace ?' : 'Supprimer cet espace ?', description: leave ? 'Vous perdrez l’accès à cet espace. Une nouvelle invitation sera nécessaire pour le rejoindre.' : 'Cette action supprime définitivement l’espace, ses adhésions et ses invitations.', label: leave ? 'Quitter l’espace' : 'Supprimer définitivement', danger: true, name: leave ? undefined : workspace.name, action: () => this.store.remove(workspace, leave) }); }

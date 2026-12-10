@@ -8,7 +8,7 @@ import { WorkspaceIdentity } from './components/workspace-identity';
 import { WorkspaceDialogs } from './components/workspace-dialogs';
 import { WorkspaceMenu } from './components/workspace-menu';
 import { WorkspaceNavigation } from './services/workspace-navigation';
-import { projectNavigationFor } from '../projects/models/project-navigation';
+import { PROJECT_NAVIGATION, projectNavigationFor } from '../projects/models/project-navigation';
 import { WORKSPACE_NAVIGATION } from './models/workspace-navigation';
 import { ROLE_LABELS } from './models/workspace.model';
 import { WorkspaceStore } from './services/workspace.store';
@@ -29,6 +29,7 @@ export class WorkspaceLayoutComponent implements OnInit {
   });
   readonly projectNavigation = computed(() => projectNavigationFor(this.projectBreadcrumb()?.canManage === true));
   readonly sidebarCollapsed = signal(false);
+  readonly projectSection = signal('');
   readonly mobileOpen = signal(false); readonly roles = ROLE_LABELS; readonly pageName = signal('Vue d’ensemble'); private id = '';
   constructor() { effect(() => { const workspace = this.store.current(); const user = this.store.auth.user(); if (workspace && user) { try { sessionStorage.setItem(`meshx-active-workspace:${user.id}`, workspace.id); } catch {} } }); }
   ngOnInit(): void {
@@ -38,10 +39,19 @@ export class WorkspaceLayoutComponent implements OnInit {
   toggleSidebar(): void { this.sidebarCollapsed.update(collapsed => !collapsed); }
   workspaceLink(id: string): string[] { return ['/workspaces', id, 'projects']; }
   private updatePageName(): void {
-    let snapshot = this.route.snapshot.firstChild; let projectId = '';
-    while (snapshot) { projectId = snapshot.paramMap.get('projectId') || projectId; snapshot = snapshot.firstChild; }
+    let snapshot = this.route.snapshot.firstChild; let projectId = '', section = '';
+    while (snapshot) {
+      projectId = snapshot.paramMap.get('projectId') || projectId;
+      if (projectId) {
+        const path = snapshot.routeConfig?.path;
+        const item = PROJECT_NAVIGATION.find(item => item.path && item.path === path);
+        if (item) section = item.label;
+      }
+      snapshot = snapshot.firstChild;
+    }
+    this.projectSection.set(section);
     this.projectRoute.set(projectId ? {workspaceId: this.route.snapshot.paramMap.get('workspaceId') || '', projectId} : null);
-    this.pageName.set(this.router.url.includes('/projects') ? 'Projets' : this.router.url.includes('/members') ? 'Membres' : this.router.url.includes('/settings') ? 'Paramètres de l’espace' : 'Vue de l’espace');
+    this.pageName.set(this.router.url.includes('/projects') ? 'Projets' : this.router.url.includes('/members') ? 'Membres' : this.router.url.includes('/settings') ? 'Paramètres de l’espace' : this.router.url.includes('/overview') ? 'Vue d’ensemble' : 'Vue de l’espace');
   }
   retry(): void { void this.store.loadWorkspace(this.id); }
   @HostListener('document:keydown.escape') closeMobile(): void { this.mobileOpen.set(false); }

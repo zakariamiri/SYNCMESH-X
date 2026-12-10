@@ -19,7 +19,7 @@ export class WorkspacePage {
   readonly name = computed(() => this.profile()?.displayName || this.auth.user()?.user_metadata['full_name'] || this.auth.user()?.user_metadata['name'] || this.auth.user()?.email?.split('@')[0] || 'Membre MeshX');
   readonly firstName = computed(() => this.name().split(' ')[0]);
   readonly initials = computed(() => this.name().split(/\s+/).slice(0, 2).map((n: string) => n[0]).join('').toUpperCase());
-  readonly provider = computed(() => ({ google: 'Google', facebook: 'Facebook', x: 'X', twitter: 'X', email: 'Email et mot de passe' }[this.auth.user()?.app_metadata['provider'] as string] || 'Compte connecté'));
+  readonly provider = computed(() => ({ google: 'Google', facebook: 'Facebook', github: 'GitHub', email: 'Email et mot de passe' }[this.auth.user()?.app_metadata['provider'] as string] || 'Compte connecté'));
   constructor() {
     effect(() => { if (!this.auth.user()) void this.router.navigateByUrl('/auth/login', { replaceUrl: true }); });
     void this.loadProfile();

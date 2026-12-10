@@ -1,0 +1,50 @@
+<figure class="preview-figure">
+  <div class="product-window">
+    <div class="window-bar"><span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span><span><app-icon name="lock" [size]="11" /> Studio MeshX</span><span class="window-label">APERÇU INTERACTIF</span></div>
+    <div class="product-body">
+      <aside class="preview-sidebar" aria-label="Organisation de l’exemple">
+        <div class="studio"><span class="studio-monogram">S</span><span>Le studio<small>Espace de travail</small></span><app-icon name="down" [size]="13" /></div>
+        <p class="sidebar-label">VOS ESPACES</p>
+        <div class="space-item active"><app-icon name="users" [size]="15" /> Équipe produit <span class="space-dot"></span></div>
+        <div class="space-item"><app-icon name="folder" [size]="15" /> Studio créatif</div>
+        <p class="sidebar-label project-label">PROJET SÉLECTIONNÉ</p>
+        <div class="selected-project"><app-icon name="folder" [size]="17" /><span>Un nouveau départ<small>Lancement du site</small></span></div>
+        <div class="sidebar-bottom"><app-icon name="shield" [size]="14" /><span>Une équipe.<br />Un espace à vous.</span></div>
+      </aside>
+      <div class="preview-workspace">
+        <div class="preview-breadcrumb"><span>Équipe produit</span><app-icon name="chevron" [size]="12" /><span>Projets</span><app-icon name="chevron" [size]="12" /><strong>Un nouveau départ</strong></div>
+        <div class="project-heading"><div><span class="project-eyebrow">LE PROCHAIN CHAPITRE</span><h3>Un nouveau départ</h3><p>De l’idée au concret, une étape à la fois.</p></div><div class="team" aria-label="Collaborateurs de l’exemple"><span>AL</span><span>MS</span><span>JD</span></div></div>
+        <div class="preview-tabs" role="group" aria-label="Choisir un aperçu du produit">
+          @for (module of modules; track module.id) { <button type="button" [class.active]="selected() === module.id" [attr.aria-pressed]="selected() === module.id" (click)="selected.set(module.id)"><app-icon [name]="module.icon" [size]="15" />{{ module.label }}</button> }
+          <span class="example-tag">Exemple de projet</span>
+        </div>
+        <div class="module-content" aria-live="polite">
+          @switch (selected()) {
+            @case ('board') {
+              <div class="board-toolbar"><span><app-icon name="board" [size]="14" /> Tableau de l’équipe</span><span><app-icon name="search" [size]="14" /> <app-icon name="settings" [size]="14" /></span></div>
+              <div class="preview-board">
+                @for (column of columns; track column; let i = $index) {
+                  <section class="preview-column" [class.done-column]="i === 2" [attr.aria-label]="column">
+                    <h4><span class="column-dot" [class.orange]="i === 1"></span>{{ column }}<small>{{ i === taskColumn() ? 2 : 1 }}</small><app-icon name="plus" [size]="13" /></h4>
+                    @if (i === 0) { <article class="preview-task"><span class="task-tag beige">Stratégie</span><h5>Poser les bonnes questions</h5><p>Un point de départ partagé.</p><footer><span><app-icon name="comment" [size]="12" /> 2</span><span class="tiny-avatar">AL</span></footer></article> }
+                    @if (i === 1) { <article class="preview-task"><span class="task-tag green">Design</span><h5>Dessiner la prochaine étape</h5><div class="mini-wireframe" aria-hidden="true"><i></i><div><i></i><i></i></div></div><footer><span><app-icon name="attachment" [size]="12" /> 1</span><span class="tiny-avatar warm">MS</span></footer></article> }
+                    @if (i === 2) { <article class="preview-task completed"><span class="task-tag green">Équipe</span><h5>Réunir les bonnes personnes</h5><p>Tout commence ensemble.</p><footer><span><app-icon name="check" [size]="13" /> Validé</span><span class="tiny-avatar sand">JD</span></footer></article> }
+                    @if (i === taskColumn()) { <button type="button" class="preview-task movable-task" (click)="moveTask()" [attr.aria-label]="'Déplacer la tâche Faire place aux idées vers ' + columns[(taskColumn() + 1) % 3]"><span class="task-tag orange-tag">Produit</span><h5>Faire place aux idées</h5><p>Essayez : cliquez pour la déplacer.</p><footer><span><app-icon name="arrowUp" [size]="12" /> Déplacer</span><span class="tiny-avatar">AL</span></footer></button> }
+                  </section>
+                }
+              </div>
+            }
+            @case ('document') {
+              <article class="preview-document"><span class="document-kicker"><app-icon name="document" [size]="15" /> BROUILLON DE DÉMONSTRATION</span><h4>Une vision commune.</h4><p>Nous construisons un espace où les idées circulent et où chacun trouve sa place.</p><h5>Ce qui nous rassemble</h5><ul><li>Des projets clairs, portés ensemble.</li><li>Des décisions que l’on retrouve facilement.</li><li>Le temps de se concentrer sur l’essentiel.</li></ul><span class="document-note">Un exemple éditorial, sans données de votre compte.</span></article>
+            }
+            @case ('calendar') {
+              <div class="preview-meetings"><div class="meeting-date"><app-icon name="calendar" [size]="24" /><span>Le prochain rendez-vous de l’équipe</span></div><article><span class="time-block">10:00<small>10:45</small></span><div><span class="task-tag green">Google Meet</span><h4>Une idée, un premier échange</h4><p>Aligner les priorités et choisir la prochaine étape.</p><span class="meeting-example">Réunion fictive · aperçu du module</span></div><app-icon name="chevron" [size]="18" /></article><p class="meeting-footnote"><app-icon name="users" [size]="15" /> Retrouvez le contexte et les participants de chaque réunion.</p></div>
+            }
+          }
+        </div>
+        <div class="product-status"><span><i></i> Espace de démonstration</span><span>Votre travail, en bonne compagnie.</span></div>
+      </div>
+    </div>
+  </div>
+  <figcaption><span class="caption-line"></span>Une composition illustrative du produit. Essayez les onglets et déplacez la carte.</figcaption>
+</figure>

@@ -111,3 +111,5 @@ Le contrat interne de permissions pour Project Service inclut joinedAt (date de 
 
 
 La migration V3__profile_avatar.sql ajoute avatar_url au profil, dans le schéma workspace. La synchronisation du profil extrait avatar_url/picture des métadonnées du JWT vérifié ; seules les URL HTTPS sans identifiants intégrés et de longueur maximale 2048 sont conservées. La photo est incluse dans les réponses de profil et de membres. Aucun appel à Gmail ni nouvelle permission OAuth ne sont nécessaires.
+
+Lorsque Google est lié à un compte créé par email, sa photo peut se trouver uniquement dans identity_data. Le frontend transmet alors cette photo publique dans le corps facultatif de POST /api/workspace/me : {"avatarUrl":"https://…"} ; l’identifiant du profil reste exclusivement celui du JWT. Une synchronisation sans photo conserve la photo enregistrée, même avec un ancien jeton. Le corps reste facultatif et les anciens clients restent compatibles. Les photos Google déjà liées ont été rapprochées des profils existants par leur userId, sans modifier les identités Supabase.

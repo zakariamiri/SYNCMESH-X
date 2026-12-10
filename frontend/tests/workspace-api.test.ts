@@ -269,7 +269,7 @@ test('opening a workspace lands on projects and preserves the separate workspace
 });
 
 test('workspace navigation contains only workspace management while modules belong to the project', () => {
- assert.deepEqual(WORKSPACE_NAVIGATION.map(item=>item.path),['projects','members','settings']);
+ assert.deepEqual(WORKSPACE_NAVIGATION.map(item=>item.path),['overview','projects','members','settings']);
  assert.equal(WORKSPACE_NAVIGATION.find(item=>item.path==='settings')?.label,'Paramètres de l’espace');
  assert.equal(PROJECT_NAVIGATION.find(item=>item.path==='settings')?.label,'Paramètres du projet');
  for(const module of ['kanban','documents','files','meetings'])assert.ok(PROJECT_NAVIGATION.some(item=>item.path===module));

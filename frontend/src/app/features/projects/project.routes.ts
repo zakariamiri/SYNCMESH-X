@@ -13,6 +13,7 @@ export const projectRoutes: Routes = [{ path: '', component: ProjectFeature, chi
  { path: ':projectId', loadComponent: () => import('./layout/project-layout.component').then(module => module.ProjectLayoutComponent), children: [
   { path: '', pathMatch: 'full', title: 'Vue d’ensemble du projet · MeshX', loadComponent: () => import('./pages/project-overview/project-overview').then(module => module.ProjectOverview) },
   ...upcomingRoutes,
+  { path: 'kanban', title: 'Kanban · MeshX', loadComponent: () => import('../kanban/pages/kanban-board').then(module => module.KanbanBoard) },
   { path: 'files', title: 'Fichiers du projet · MeshX', providers: [provideHttpClient()], loadComponent: () => import('../files/files-page').then(module => module.FilesPage) },
   { path: 'documents', title: 'Documents du projet · MeshX', loadComponent: () => import('../documents/documents-page').then(module => module.DocumentsPage) },
   { path: 'meetings', title: 'Réunions du projet · MeshX', loadComponent: () => import('../meetings/meetings-page').then(module => module.MeetingsPage) },
