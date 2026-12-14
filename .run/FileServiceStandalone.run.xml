@@ -1,0 +1,11 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration name="FileServiceApplication (standalone)" type="Application" factoryName="Application">
+    <option name="MAIN_CLASS_NAME" value="org.sid.file_service.FileServiceApplication" />
+    <module name="file-service" />
+    <option name="PROGRAM_PARAMETERS" value="--spring.profiles.active=standalone" />
+    <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$/file-service/file-service" />
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>

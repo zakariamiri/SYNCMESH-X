@@ -39,8 +39,9 @@ async function loadState(id, document) {
     ? Buffer.from(source.slice(checkpointPrefix.length, end), 'base64') : null;
   try {
     const file = await readFile(resolve(directory, id + '.yjs'));
-    if (file.subarray(0, 6).toString() === 'MESH1\n') {
-      const saved = JSON.parse(file.subarray(6).toString());
+    const header = file.subarray(0, 7).toString();
+    if (header.startsWith('MESH1\n') || header.startsWith('MESH1\r\n')) {
+      const saved = JSON.parse(file.subarray(file.indexOf(10) + 1).toString());
       const binary = Buffer.from(saved.state, 'base64');
       return { binary: checkpoint ? Y.mergeUpdates([binary, checkpoint]) : binary, changes: saved.changes };
     }
