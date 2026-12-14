@@ -12,6 +12,7 @@
         <option value="$PROJECT_DIR$/gateway-service/gateway-service/pom.xml" />
         <option value="$PROJECT_DIR$/file-service/file-service/pom.xml" />
         <option value="$PROJECT_DIR$/project-service/project-service/pom.xml" />
+        <option value="$PROJECT_DIR$/notification-service/notification-service/pom.xml" />
       </list>
     </option>
   </component>

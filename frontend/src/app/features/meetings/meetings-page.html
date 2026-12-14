@@ -17,24 +17,6 @@
         <p>{{ notice() }}</p>
       </div> }
 
-      <!-- <section class="connection-state google-connection-banner" [class.is-connected]="connected() === true"
-        [class.is-disconnected]="connected() !== true" aria-label="Connexion Google Meet">
-        <span class="state-indicator"><app-icon [name]="connected() === true ? 'circleCheck' : 'cloud'"
-            [size]="19" /></span>
-        <div class="google-connection-copy"><strong>{{ checkingConnection() ? 'Vérification de Google…' : connected()
-            === true ? 'Google Meet est connecté' : 'Google Meet nécessite une connexion' }}</strong><small>{{
-            auth.user()?.email }}</small></div>
-        <button class="primary-button connect-button" type="button" (click)="connectGoogle()"
-          [disabled]="connectBusy() || checkingConnection()">
-          @if (connectBusy()) { <app-icon name="loader" class="spin" [size]="17" /> } @else { <span
-            class="button-google"><img src="/logo_meet.png" alt="" /></span> }
-          {{ connectBusy() ? 'Ouverture de Google…' : connected() === true ? 'Reconnecter Google' : 'Connecter Google'
-          }}
-        </button>
-        <button class="text-button" type="button" (click)="refreshConnection()"
-          [disabled]="checkingConnection()">Actualiser</button>
-      </section> -->
-
 
       @if (createModalOpen()) {
       <div class="modal-backdrop" (click)="closeCreateModal()" (keydown.escape)="closeCreateModal()">
@@ -55,27 +37,14 @@
           @if (createStep() === 1) {
             <div class="field provider-field">
               <label id="provider-label">Plateforme de réunion</label>
-              <div class="provider-dropdown">
-                <button class="provider-select" type="button" aria-labelledby="provider-label"
-                  [attr.aria-expanded]="providerMenuOpen()" (click)="toggleProviderMenu()">
-                  <span class="provider-brand google-brand" aria-hidden="true"><img src="/logo_meet.png" alt="" /></span>
-                  <span>Google Meet</span>
-                  <app-icon name="chevron" [size]="15" />
-                </button>
-                @if (providerMenuOpen()) {
+              <div >
                   <div class="provider-menu" role="listbox" aria-labelledby="provider-label">
                     <button class="provider-option selected" type="button" role="option" aria-selected="true"
                       (click)="selectMeetingProvider('GOOGLE_MEET')">
                       <span class="provider-brand google-brand" aria-hidden="true"><img src="/logo_meet.png" alt="" /></span><span>Google Meet</span><span class="provider-available">Disponible</span>
                     </button>
-                    <button class="provider-option" type="button" role="option" aria-selected="false" disabled>
-                      <span class="provider-brand teams-brand" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>Microsoft Teams</span><span class="provider-coming">Bientôt</span>
-                    </button>
-                    <button class="provider-option" type="button" role="option" aria-selected="false" disabled>
-                      <span class="provider-brand zoom-brand" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="13" height="12" rx="3"/><path d="m16 10 5-3v10l-5-3z"/></svg></span><span>Zoom</span><span class="provider-coming">Bientôt</span>
-                    </button>
+
                   </div>
-                }
               </div>
               <small class="field-hint">Google Meet est actuellement le seul fournisseur disponible.</small>
             </div>
@@ -98,11 +67,13 @@
           } @else if (createStep() === 2) {
           <form (ngSubmit)="nextCreateStep()">
             <div class="field"><label for="project-id">Projet MeshX</label><input id="project-id" name="projectId"
-                [ngModel]="project?.project()?.name || projectId()" [readOnly]="!!project" (ngModelChange)="projectId.set($event)"
+                [ngModel]="project?.project()?.name || projectId()" [readOnly]="!!project" (ngModelChange)="setProjectId($event)"
                 placeholder="UUID du projet dans votre plateforme" required autocomplete="off" /><small
                 class="field-hint">{{ project ? "La réunion est associée au projet sélectionné." : "Utilisez l’identifiant du projet créé dans MeshX." }}</small></div>
+            @if (!project) { <div class="field"><label for="workspace-id">Espace MeshX</label><input id="workspace-id" name="workspaceId"
+                [ngModel]="workspaceId()" (ngModelChange)="setWorkspaceId($event)" placeholder="UUID de l’espace" required autocomplete="off" /></div> }
             <div class="field"><label for="meeting-title">Nom dans MeshX</label><input id="meeting-title" name="title"
-                [ngModel]="title()" (ngModelChange)="title.set($event)" placeholder="Ex. Point d’équipe" required
+                [ngModel]="title()" (ngModelChange)="setTitle($event)" placeholder="Ex. Point d’équipe" required
                 maxlength="255" /></div>
             <button class="primary-button submit-button" type="submit">Continuer <app-icon name="chevron"
                 [size]="16" /></button>
@@ -110,9 +81,11 @@
           } @else {
           <form (ngSubmit)="createMeeting()">
             <div class="field"><label for="meeting-start">Début de la réunion</label><input id="meeting-start"
-                type="datetime-local" name="startsAt" [ngModel]="startsAt()" (ngModelChange)="startsAt.set($event)"
-                required /><small class="field-hint">Cette date est enregistrée dans MeshX. Google Meet crée l’espace et
-                son lien, sans événement d’agenda.</small></div>
+                type="datetime-local" name="startsAt" [ngModel]="startsAt()" (ngModelChange)="setStartTime($event)"
+                required /></div>
+            <div class="field"><label for="meeting-end">Fin de la réunion</label><input id="meeting-end"
+                type="datetime-local" name="endsAt" [ngModel]="endsAt()" (ngModelChange)="setEndTime($event)" required />
+                <small class="field-hint">L’horaire et sa durée sont enregistrés dans MeshX. Le statut passe à « Terminée » à l’heure de fin.</small></div>
             <div class="modal-actions"><button class="secondary-button" type="button"
                 (click)="previousCreateStep()">Retour</button><button class="primary-button" type="submit"
                 [disabled]="createBusy()">@if (createBusy()) { <app-icon name="loader" class="spin" [size]="17" /> }
@@ -126,13 +99,15 @@
       @if (meeting(); as created) {
       <section class="result-panel" aria-live="polite">
         <div class="result-icon"><app-icon [name]="created.joinUrl ? 'circleCheck' : 'calendar'" [size]="22" /></div>
-        <div class="result-content"><span class="panel-kicker">RÉUNION CRÉÉE · {{ created.status === 'PENDING_LINK' ?
-            'LIEN EN COURS' : 'PRÊTE À REJOINDRE' }}</span>
+        <div class="result-content"><span class="panel-kicker">RÉUNION {{ meetingStatusLabel(created.status) }} · {{ created.linkStatus === 'PENDING' || created.linkStatus === 'PROVISIONING' ?
+            'LIEN EN COURS' : created.linkStatus === 'FAILED' ? 'LIEN À RÉESSAYER' : 'LIEN PRÊT' }}</span>
           <h2>{{ created.title }}</h2>
           <p>Projet <code>{{ created.projectId }}</code></p>
-          @if (created.joinUrl) { <a class="primary-button join-button" [href]="created.joinUrl" target="_blank"
+          @if (created.status !== 'CANCELLED' && created.status !== 'COMPLETED' && created.linkStatus === 'READY' && created.joinUrl) { <a class="primary-button join-button" [href]="created.joinUrl" target="_blank"
             rel="noopener noreferrer">Rejoindre sur Google Meet <app-icon name="chevron" [size]="16" /></a> }
-          @else { <p class="pending-copy">Google prépare le lien vidéo. Cette étape peut prendre quelques instants.</p>
+          @else if (created.linkStatus === 'FAILED') { <p class="pending-copy">Le lien n’a pas pu être créé.</p>
+            <button class="secondary-button" type="button" (click)="retryMeetingLink(created)">Réessayer</button> }
+          @else if (created.linkStatus !== 'READY') { <p class="pending-copy">Google prépare le lien vidéo. Cette étape peut prendre quelques instants.</p>
           <button class="secondary-button" type="button" (click)="refreshMeeting(created.id)"><app-icon name="checks"
               [size]="16" />Vérifier le lien</button> }
         </div>
@@ -174,19 +149,43 @@
           <article class="meeting-row">
             <span class="meeting-icon"><app-icon name="calendar" [size]="19" /></span>
             <div class="meeting-info">
-              <div class="meeting-title-line"><a [routerLink]="[item.id]">{{ item.title }}</a><span
-                  class="meeting-status" [class.pending]="item.status === 'PENDING_LINK'">{{ item.status ===
-                  'PENDING_LINK' ? 'Lien en préparation' : 'Créée' }}</span></div>
+            <div class="meeting-title-line">
+              @if (item.status !== 'CANCELLED') {
+                <a [routerLink]="[item.id]">{{ item.title }}</a>
+              }@else {
+                <a>{{ item.title }}</a>
+              }
+
+  <span class="meeting-status" [class.cancelled]="item.status === 'CANCELLED'">{{ meetingStatusLabel(item.status) }}</span>
+  @if (item.linkStatus === 'PENDING' || item.linkStatus === 'PROVISIONING') {
+    <span class="meeting-status pending">Lien en préparation</span>
+  }
+</div>
               <p>Projet <code>{{ item.projectId }}</code></p>
-              <small>Créée le {{ formatCreatedAt(item.createdAt) }}</small>
+              <small>{{ formatMeetingStart(item.startsAt) }} – {{ formatMeetingStart(item.endsAt) }} · Créée le {{ formatCreatedAt(item.createdAt) }}</small>
             </div>
             <div class="meeting-row-action">
-              @if (item.joinUrl) {
+              @if (item.status !== 'CANCELLED' && item.status !== 'COMPLETED' && item.linkStatus === 'READY' && item.joinUrl) {
               <a class="join-link" [href]="item.joinUrl" target="_blank" rel="noopener noreferrer">Rejoindre <app-icon
                   name="chevron" [size]="15" /></a>
-              } @else {
+              } @else if (item.status !== 'CANCELLED' && item.linkStatus === 'PENDING') {
               <button class="text-button" type="button" (click)="refreshMeeting(item.id)"><app-icon name="checks"
                   [size]="15" />Vérifier le lien</button>
+              } @else if (item.linkStatus === 'FAILED' && item.createdBy === auth.user()?.id) {
+              <button class="text-button" type="button" (click)="retryMeetingLink(item)" [disabled]="meetingActionBusyId() === item.id">Réessayer le lien</button>
+              }
+              @if (item.createdBy === auth.user()?.id && item.status !== 'CANCELLED' && item.status !== 'COMPLETED') {
+              <div class="meeting-actions-menu">
+                <button class="secondary-button meeting-action-button" type="button" (click)="toggleMeetingActions(item.id)"
+                  [attr.aria-expanded]="openMeetingActionsId() === item.id" [attr.aria-controls]="'meeting-actions-' + item.id"
+                  [disabled]="meetingActionBusyId() !== null"> <app-icon name="ellipsis" [size]="14" /></button>
+                @if (openMeetingActionsId() === item.id) {
+                <div class="meeting-actions-dropdown" [id]="'meeting-actions-' + item.id">
+                  <button type="button" (click)="beginReschedule(item)" class="flex gap-2 items-center"><app-icon name="postpone" [size]="14" />Reporter</button>
+                  <button class="cancel-meeting-button flex gap-2 items-center" type="button" (click)="cancelMeeting(item)"><app-icon name="cancel" [size]="14" />Annuler</button>
+                </div>
+                }
+              </div>
               }
             </div>
           </article>
@@ -194,5 +193,30 @@
         </div>
         }
       </section>
+      @if (reschedulingMeetingId(); as rescheduleId) {
+        @if (meetingById(rescheduleId); as rescheduleItem) {
+        <div class="modal-backdrop reschedule-backdrop">
+          <section class="create-modal reschedule-modal" role="dialog" aria-modal="true" aria-labelledby="reschedule-title">
+            <div class="modal-heading">
+              <div><span class="panel-kicker">MODIFIER LA RÉUNION</span><h2 id="reschedule-title">Reporter la réunion</h2></div>
+              <button class="modal-close" type="button" (click)="closeRescheduleModal()" [disabled]="meetingActionBusyId() !== null"
+                aria-label="Fermer">×</button>
+            </div>
+            <p class="reschedule-meeting-title">{{ rescheduleItem.title }}</p>
+            @if (rescheduleError()) { <div class="feedback error modal-error" role="alert"><p>{{ rescheduleError() }}</p></div> }
+            <form (ngSubmit)="rescheduleMeeting(rescheduleItem)">
+              <div class="field"><label for="reschedule-start">Nouvelle date et heure</label>
+                <input id="reschedule-start" type="datetime-local" name="rescheduleStartsAt"
+                  [ngModel]="rescheduleStartsAt()" (ngModelChange)="rescheduleStartsAt.set($event)" required /></div>
+              <div class="modal-actions"><button class="secondary-button" type="button" (click)="closeRescheduleModal()"
+                  [disabled]="meetingActionBusyId() !== null">Fermer</button>
+                <button class="primary-button" type="submit" [disabled]="meetingActionBusyId() !== null">
+                  @if (meetingActionBusyId() === rescheduleItem.id) { <app-icon name="loader" class="spin" [size]="16" /> }
+                  Enregistrer</button></div>
+            </form>
+          </section>
+        </div>
+        }
+      }
       <p class="page-signature">Un espace à vous. Un monde à construire ensemble.</p>
 </section></app-dashboard-shell>

@@ -1,0 +1,8 @@
+fastapi
+uvicorn[standard]
+faster-whisper==1.2.1
+av==18.1.1
+python-multipart
+httpx
+pydantic>=2.7
+python-dotenv

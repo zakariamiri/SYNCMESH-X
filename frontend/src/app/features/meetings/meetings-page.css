@@ -946,14 +946,12 @@ h2 {
 .meeting-status {
   padding: 4px 7px;
   border-radius: 8px;
-  background: #e4eddf;
   color: #5d7754;
   font-size: .5625rem;
   font-weight: 650;
 }
 
 .meeting-status.pending {
-  background: #f4ead5;
   color: #907343;
 }
 
@@ -975,6 +973,9 @@ h2 {
 }
 
 .meeting-row-action {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   flex: 0 0 auto;
 }
 

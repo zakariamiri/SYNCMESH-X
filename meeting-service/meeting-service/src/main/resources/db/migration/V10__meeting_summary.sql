@@ -1,0 +1,7 @@
+ALTER TABLE meeting.meeting
+    ADD COLUMN IF NOT EXISTS summary_status VARCHAR(24) NOT NULL DEFAULT 'NOT_REQUESTED',
+    ADD COLUMN IF NOT EXISTS summary_text TEXT;
+
+ALTER TABLE meeting.meeting_transcripts
+    ADD COLUMN IF NOT EXISTS summary_status VARCHAR(24) NOT NULL DEFAULT 'NOT_REQUESTED',
+    ADD COLUMN IF NOT EXISTS summary_text TEXT;

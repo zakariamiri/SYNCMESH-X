@@ -51,15 +51,21 @@ public class ProjectServiceImpl implements ProjectService {
    result.put(projectId,new ProjectTeamPreview(people.size(),people.stream().limit(3).toList()));
   });return result;
  }
- private String escape(String value){return value.replace("!","!!").replace("%","!%").replace("_","!_");}
+ private String escape(String value){
+  return value.replace("!","!!").replace("%","!%").replace("_","!_");
+ }
  public ProjectResponse create(UUID workspaceId,Jwt actor,CreateProjectRequest request){
   var permission=workspaces.permissions(workspaceId,actor);manage(permission);
   var project=new Project(workspaceId,request.name(),request.description(),UUID.fromString(actor.getSubject()),creator(actor));
-  project.updateProgress(request.progress());projects.saveAndFlush(project);
-  log.info("Created project={} workspace={} actor={}",project.getId(),workspaceId,actor.getSubject());return response(project,permission);
+  project.updateProgress(request.progress());
+  projects.saveAndFlush(project);
+  log.info("Created project={} workspace={} actor={}",project.getId(),workspaceId,actor.getSubject());
+  return response(project,permission);
  }
  @Transactional(readOnly=true)
  public ProjectResponse get(UUID workspaceId,UUID projectId,Jwt actor){var permission=workspaces.permissions(workspaceId,actor);var project=find(workspaceId,projectId);read(project,permission,actor);return response(project,permission);}
+ @Transactional(readOnly=true)
+ public ProjectResponse getForAccessCheck(UUID projectId,Jwt actor){var project=projects.findById(projectId).orElseThrow(()->fail(404,"Projet introuvable."));var permission=workspaces.permissions(project.getWorkspaceId(),actor);read(project,permission,actor);return response(project,permission);}
  public ProjectResponse update(UUID workspaceId,UUID projectId,Jwt actor,UpdateProjectRequest request){
   var permission=workspaces.permissions(workspaceId,actor);manage(permission);var project=find(workspaceId,projectId);version(project,request.version());
   if(project.getStatus()==ProjectStatus.ARCHIVED)throw fail(409,"Restaurez ce projet avant de le modifier.");
@@ -79,7 +85,8 @@ public class ProjectServiceImpl implements ProjectService {
  @Transactional(readOnly=true)
  public ProjectTeamResponse members(UUID workspaceId,UUID projectId,Jwt actor){
   var permission=workspaces.permissions(workspaceId,actor);administratorOnly(permission);
-  var people=workspaces.members(workspaceId,actor);return team(find(workspaceId,projectId),permission,people);
+  var people=workspaces.members(workspaceId,actor);
+  return team(find(workspaceId,projectId),permission,people);
  }
  public ProjectTeamResponse assign(UUID workspaceId,UUID projectId,Jwt actor,AssignProjectMemberRequest request){
   var permission=workspaces.permissions(workspaceId,actor);manage(permission);

@@ -4,6 +4,21 @@ app-dashboard-shell { display: block; --font-display: 'Inter Variable', Inter, s
 .wm-module-layout .wm-breadcrumb a:hover { color: var(--wm-accent); }
 .wm-module-content { --font-display: 'Inter Variable', Inter, sans-serif; --font-sans: 'Inter Variable', Inter, sans-serif; }
 .wm-module-content > :first-child { min-width: 0; }
+transcript-progress-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 18px 0;
+  border: 1px solid var(--wm-border);
+  border-radius: 10px;
+  background: var(--wm-accent-soft);
+  color: var(--wm-text);
+  padding: 10px 12px;
+  text-decoration: none;
+  font-size: 0.78rem;
+}
+.transcript-progress-banner strong { color: var(--wm-accent); }
+.transcript-progress-action { margin-left: auto; color: var(--wm-accent); font-weight: 700; }
 @media (max-width: 850px) {
   .wm-module-layout .wm-breadcrumb > a:first-child { display: none; }
   .wm-module-layout .wm-breadcrumb { gap: 8px; }

@@ -20,9 +20,10 @@
                     <div class="min-w-0 flex-1">
                         <div class="mb-2.5 flex items-center gap-2">
                             <span
-                                class="inline-flex min-h-6.5 items-center gap-1.5 rounded-full bg-[var(--wm-accent-soft)] px-2.5 text-[.7rem] font-semibold text-[var(--wm-accent)] [&.pending]:bg-[var(--wm-surface)] [&.pending]:text-[var(--wm-muted)]"
-                                [class.pending]="item.status === 'PENDING_LINK'">
-                                <app-icon [name]="item.status === 'PENDING_LINK' ? 'loader' : 'circleCheck'"
+                                class="inline-flex min-h-6.5 items-center gap-1.5 rounded-full bg-[var(--wm-accent-soft)] px-2.5 text-[.7rem] font-semibold text-[var(--wm-accent)] [&.pending]:bg-[var(--wm-surface)] [&.pending]:text-[var(--wm-muted)] [&.cancelled]:bg-[#fff0ee] [&.cancelled]:text-[#a43c22]"
+                                [class.pending]="item.status !== 'CANCELLED' && (item.linkStatus === 'PENDING' || item.linkStatus === 'PROVISIONING')"
+                                [class.cancelled]="item.status === 'CANCELLED'">
+                                <app-icon [name]="item.status === 'CANCELLED' ? 'cancel' : item.linkStatus === 'PENDING' || item.linkStatus === 'PROVISIONING' ? 'loader' : 'circleCheck'"
                                     [size]="14" />{{ statusLabel(item.status) }}
                             </span>
                             <span
@@ -36,6 +37,8 @@
                             class="mt-3 flex flex-wrap gap-x-4.5 gap-y-2 text-[.78rem] text-[var(--wm-muted)] max-[560px]:grid">
                             <span class="inline-flex min-w-0 items-center gap-1.5"><app-icon name="calendar"
                                     [size]="15" />{{ formatDate(item.startsAt) }}</span>
+                            <span class="inline-flex min-w-0 items-center gap-1.5"><app-icon name="clock"
+                                    [size]="15" />Fin : {{ formatDate(item.endsAt) }}</span>
                             <span class="inline-flex min-w-0 items-center gap-1.5"><app-icon name="folder"
                                     [size]="15" />Projet <code
                                     class="break-all font-mono text-[.76rem] text-[var(--wm-text)]">{{ item.projectId }}</code></span>
@@ -56,7 +59,8 @@
 
                             }
                             <button type="button" (click)="openParticipants()"
-                                aria-label="Voir et ajouter des participants" title="Gérer les participants"
+                                [attr.aria-label]="canManage() ? 'Voir et gérer les participants' : 'Voir les participants'"
+                                [attr.title]="canManage() ? 'Gérer les participants' : 'Voir les participants'"
                                 class="grid size-9 cursor-pointer place-items-center rounded-full border-2 border-[var(--wm-bg)] bg-[var(--wm-accent-soft)] text-lg font-semibold leading-none text-[var(--wm-accent)] transition-colors hover:bg-[var(--wm-accent-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--wm-accent)]">…</button>
                         </div>
                         }
@@ -76,7 +80,7 @@
                     <section
                         class="rounded-lg border border-[var(--wm-border)] bg-[var(--wm-bg)] p-4.5 shadow-none"
                         aria-labelledby="minutes-title">
-                        <header class="mb-4.25 flex items-center justify-between gap-3">
+                        <header class="mb-4.25 flex flex-wrap items-center justify-between gap-3">
                             <div class="flex min-w-0 items-center gap-2.5">
                                 <span
                                     class="grid size-8 shrink-0 place-items-center rounded-lg bg-[var(--wm-accent-soft)] text-[var(--wm-accent)]"><app-icon
@@ -100,6 +104,115 @@
                             </div>
                         </div>
                     </section>
+
+                    @if (item.status === 'COMPLETED') {
+                    <section class="rounded-lg border border-[var(--wm-border)] bg-[var(--wm-bg)] p-4.5 shadow-none"
+                        aria-labelledby="transcript-title">
+                        <header class="mb-4.25 flex items-center justify-between gap-3">
+                            <div class="flex min-w-0 items-center gap-2.5">
+                                <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-[var(--wm-accent-soft)] text-[var(--wm-accent)]"><app-icon name="comment" [size]="18" /></span>
+                                <h2 id="transcript-title" class="m-0 text-base font-semibold text-[var(--wm-text)]">Transcription de la réunion</h2>
+                            </div>
+                            @if (item.transcriptStatus === 'READY' && item.summaryStatus !== 'PROCESSING' && !summaryLoading()) {
+                            <button type="button" (click)="summarizeMeeting()"
+                                [disabled]="summaryLoading() || transcriptUploading() || (item.summaryStatus === 'READY' && !summaryNeedsRegeneration(item.summary))"
+                                class="cursor-pointer rounded-lg border border-[var(--wm-border)] bg-[var(--wm-accent-soft)] px-3 py-2 text-xs font-semibold text-[var(--wm-accent)] disabled:cursor-not-allowed disabled:opacity-60">
+                                {{ summaryLoading() ? 'Résumé…' : item.summaryStatus === 'READY' && !summaryNeedsRegeneration(item.summary) ? 'Résumé généré' : 'Générer le résumé' }}
+                            </button>
+                            }
+                            <div class="flex items-center gap-2">
+                                @if (canManage() && (summaryLoading() || item.summaryStatus === 'PROCESSING')) {
+                                <button type="button" (click)="cancelSummary()" [disabled]="summaryCancelBusy()"
+                                    class="cursor-pointer rounded-lg border border-[var(--wm-border)] bg-[var(--wm-surface)] px-3 py-2 text-xs font-semibold text-[var(--wm-danger)] disabled:opacity-60">
+                                    {{ summaryCancelBusy() ? 'Annulation…' : 'Arrêter le résumé' }}
+                                </button>
+                                }
+                                @if (canManage() && (transcriptUploading() || item.transcriptStatus === 'PROCESSING')) {
+                                <button type="button" (click)="cancelTranscription()" [disabled]="transcriptCancelBusy()"
+                                    class="cursor-pointer rounded-lg border border-[var(--wm-border)] bg-[var(--wm-surface)] px-3 py-2 text-xs font-semibold text-[var(--wm-danger)] disabled:opacity-60">
+                                    {{ transcriptCancelBusy() ? 'Annulation…' : 'Arrêter la transcription' }}
+                                </button>
+                                }
+                                <button type="button" (click)="chooseTranscriptAudio(transcriptAudioInput)"
+                                    [disabled]="transcriptUploading()"
+                                    class="cursor-pointer rounded-lg border border-[var(--wm-border)] bg-[var(--wm-accent-soft)] px-3 py-2 text-xs font-semibold text-[var(--wm-accent)] disabled:cursor-not-allowed disabled:opacity-60">
+                                    {{ item.transcriptStatus === 'READY' ? 'Choisir un autre fichier' : 'Transcrire un audio' }}
+                                </button>
+                                @if (canManage() && (item.transcriptText || item.summary || item.transcriptStatus === 'READY' || item.summaryStatus === 'READY')) {
+                                <button type="button" (click)="clearTranscriptContent()" [disabled]="contentClearBusy()"
+                                    class="cursor-pointer rounded-lg border border-[var(--wm-border)] bg-[var(--wm-surface)] px-3 py-2 text-xs font-semibold text-[var(--wm-danger)] disabled:opacity-60">
+                                    {{ contentClearBusy() ? 'Suppression…' : 'Supprimer le contenu' }}
+                                </button>
+                                }
+                                @if (item.transcriptStatus !== 'READY') {
+                                <button type="button" (click)="refreshTranscript()"
+                                    class="cursor-pointer rounded-lg border border-[var(--wm-border)] bg-[var(--wm-surface)] px-3 py-2 text-xs font-semibold text-[var(--wm-accent)]">Actualiser Google</button>
+                                }
+                            </div>
+                            <input #transcriptAudioInput type="file" accept="audio/*,video/*,.wav,.mp3,.m4a,.ogg,.mp4,.webm" class="hidden"
+                                [disabled]="transcriptUploading()" (change)="uploadTranscriptAudio($event)" />
+                        </header>
+
+                        @if (item.transcriptStatus === 'READY' && item.transcriptText && !transcriptUploading()) {
+                        <div class="max-h-[420px] overflow-y-auto rounded-lg border border-[var(--wm-border)] bg-[var(--wm-surface)] p-4">
+                            <pre class="m-0 whitespace-pre-wrap font-sans text-[.78rem] leading-[1.7] text-[var(--wm-text)]">{{ item.transcriptText }}</pre>
+                        </div>
+                        } @else if (transcriptUploading()) {
+                        <div class="flex items-start gap-3 rounded-lg border border-dashed border-[var(--wm-border)] bg-[var(--wm-surface)] p-4" role="status">
+                            <app-icon name="loader" class="animate-spin text-[var(--wm-accent)]" [size]="18" />
+                            <div class="text-[.76rem] leading-relaxed text-[var(--wm-muted)]">
+                                <strong class="block text-[var(--wm-text)]">Transcription Whisper en cours</strong>
+                                <span class="block">Fichier : {{ transcriptFileName() }}</span>
+                                <span class="block">Temps écoulé : {{ formatTranscriptElapsed() }}</span>
+                                <span class="block">Ne fermez pas cette page. Le traitement peut prendre plusieurs minutes.</span>
+                            </div>
+                        </div>
+                        } @else if (item.transcriptStatus === 'PENDING') {
+                        <div class="flex items-start gap-3 rounded-lg border border-dashed border-[var(--wm-border)] bg-[var(--wm-surface)] p-4">
+                            <app-icon name="loader" class="animate-spin text-[var(--wm-muted)]" [size]="18" />
+                            <p class="m-0 text-[.76rem] leading-relaxed text-[var(--wm-muted)]">Google ne fournit pas encore de transcription. Vous pouvez uploader une piste audio pour la transcrire gratuitement avec Whisper.</p>
+                        </div>
+                        } @else if (item.transcriptStatus === 'UNAVAILABLE') {
+                        <p class="m-0 rounded-lg border border-dashed border-[var(--wm-border)] bg-[var(--wm-surface)] p-4 text-[.76rem] leading-relaxed text-[var(--wm-muted)]">Aucune transcription n’a été générée. Activez la transcription automatique dans Google Meet avant la réunion.</p>
+                        } @else {
+                        <p class="m-0 rounded-lg border border-dashed border-[var(--wm-border)] bg-[var(--wm-surface)] p-4 text-[.76rem] leading-relaxed text-[var(--wm-muted)]">Aucune transcription disponible. Vérifiez que la transcription était activée dans Google Meet.</p>
+                        }
+                    </section>
+
+                    @if (item.summaryStatus === 'READY' || item.summaryStatus === 'PROCESSING' || item.summaryStatus === 'ERROR' || item.summaryStatus === 'CANCELLED') {
+                    <section class="rounded-lg border border-[var(--wm-border)] bg-[var(--wm-bg)] p-4.5 shadow-none"
+                        aria-labelledby="summary-title">
+                        <header class="mb-4.25 flex items-center gap-2.5">
+                            <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-[var(--wm-accent-soft)] text-[var(--wm-accent)]"><app-icon name="document" [size]="18" /></span>
+                            <h2 id="summary-title" class="m-0 text-base font-semibold text-[var(--wm-text)]">Résumé de la réunion</h2>
+                        </header>
+                        @if (summaryLoading() || item.summaryStatus === 'PROCESSING') {
+                        <div class="flex items-center gap-2 rounded-lg border border-dashed border-[var(--wm-border)] bg-[var(--wm-surface)] p-4 text-sm text-[var(--wm-muted)]" role="status"><app-icon name="loader" class="animate-spin" [size]="18" />Génération du résumé en cours…</div>
+                        } @else if (item.summaryStatus === 'READY' && item.summary) {
+                        @if (meetingSummary(item.summary); as summary) {
+                        <div class="grid max-h-[420px] gap-4 overflow-y-auto rounded-lg border border-[var(--wm-border)] bg-[var(--wm-surface)] p-4 text-[.78rem] leading-[1.7] text-[var(--wm-text)]">
+                            @if (summary.title) { <h3 class="m-0 text-base font-semibold">{{ summary.title }}</h3> }
+                            @if (summary.overview) { <div><strong class="block mb-1 text-[.68rem] uppercase tracking-wider text-[var(--wm-muted)]">Vue d’ensemble</strong><p class="m-0">{{ summary.overview }}</p></div> }
+                            @if (summary.keyTopics.length) {
+                            <div><strong class="block mb-2 text-[.68rem] uppercase tracking-wider text-[var(--wm-muted)]">Points clés</strong>
+                                <div class="grid gap-2">@for (topic of summary.keyTopics; track topic.topic) { <div class="rounded-lg border border-[var(--wm-border)] bg-[var(--wm-bg)] p-3"><strong class="block">{{ topic.topic }}</strong>@if (topic.summary) { <span class="text-[var(--wm-muted)]">{{ topic.summary }}</span> }</div> }</div>
+                            </div>
+                            }
+                            @if (summary.decisions.length) { <div><strong class="block mb-2 text-[.68rem] uppercase tracking-wider text-[var(--wm-muted)]">Décisions</strong><ul class="m-0 grid list-disc gap-1 pl-5">@for (decision of summary.decisions; track decision) { <li>{{ decision }}</li> }</ul></div> }
+                            @if (summary.actionItems.length) { <div><strong class="block mb-2 text-[.68rem] uppercase tracking-wider text-[var(--wm-muted)]">Actions</strong><div class="grid gap-2">@for (action of summary.actionItems; track action.task) { <div class="rounded-lg border border-[var(--wm-border)] bg-[var(--wm-bg)] p-3"><strong>{{ action.task }}</strong>@if (action.assignee) { <span class="block text-[var(--wm-muted)]">Responsable : {{ action.assignee }}</span> }@if (action.deadline) { <span class="block text-[var(--wm-muted)]">Échéance : {{ action.deadline }}</span> }</div> }</div></div> }
+                            @if (summary.openQuestions.length) { <div><strong class="block mb-2 text-[.68rem] uppercase tracking-wider text-[var(--wm-muted)]">Questions ouvertes</strong><ul class="m-0 grid list-disc gap-1 pl-5">@for (question of summary.openQuestions; track question) { <li>{{ question }}</li> }</ul></div> }
+                        </div>
+                        } @else {
+                        <pre class="m-0 max-h-[420px] overflow-y-auto whitespace-pre-wrap rounded-lg border border-[var(--wm-border)] bg-[var(--wm-surface)] p-4 font-sans text-[.78rem] leading-[1.7] text-[var(--wm-text)]">{{ item.summary | json }}</pre>
+                        }
+                        } @else if (item.summaryStatus === 'CANCELLED') {
+                        <p class="m-0 rounded-lg border border-dashed border-[var(--wm-border)] bg-[var(--wm-surface)] p-4 text-[.76rem] text-[var(--wm-muted)]">La génération du résumé a été arrêtée.</p>
+                        } @else {
+                        <p class="m-0 rounded-lg border border-dashed border-[var(--wm-border)] bg-[var(--wm-surface)] p-4 text-[.76rem] text-[var(--wm-danger)]">Le résumé n’a pas pu être généré.</p>
+                        }
+                    </section>
+                    }
+                    }
                 </div>
 
                 <aside class="grid min-w-0 gap-4.5 max-[820px]:grid-cols-2 max-[700px]:grid-cols-1"
@@ -117,12 +230,18 @@
                         <div class="mb-4 flex items-center gap-2.5">
                             <span
                                 class="size-2.25 shrink-0 rounded-full bg-[var(--wm-surface)] shadow-none [&.is-pending]:bg-[var(--wm-surface)] [&.is-pending]:shadow-none"
-                                [class.is-pending]="!item.joinUrl"></span>
-                            <div class="grid gap-0.75"><strong class="text-[.82rem] text-[var(--wm-text)]">{{ item.joinUrl ?
-                                    'Lien prêt' : 'Lien en préparation' }}</strong><small
+                                [class.is-pending]="item.status !== 'CANCELLED' && item.linkStatus !== 'READY'"></span>
+                            <div class="grid gap-0.75"><strong class="text-[.82rem] text-[var(--wm-text)]">{{ item.status === 'CANCELLED' ? 'Réunion annulée' : item.linkStatus === 'READY' ? 'Lien prêt' : item.linkStatus === 'FAILED' ? 'Échec de création du lien' : 'Lien en préparation' }}</strong><small
                                     class="text-[.7rem] text-[var(--wm-muted)]">{{ providerLabel(item.provider) }}</small></div>
                         </div>
-                        @if (item.joinUrl) {
+                        @if (item.status === 'CANCELLED') {
+                        <p class="m-0 rounded-lg bg-[#fff0ee] p-2.75 text-[.73rem] leading-relaxed text-[#a43c22]">Cette réunion a été annulée.</p>
+                        } @else if (item.status === 'COMPLETED') {
+                        <p class="m-0 rounded-lg bg-[var(--wm-surface)] p-2.75 text-[.73rem] leading-relaxed text-[var(--wm-muted)]">Cette réunion est terminée.</p>
+                        } @else if (item.linkStatus === 'FAILED') {
+                        <p class="mb-3 rounded-lg bg-[var(--wm-surface)] p-2.75 text-[.73rem] leading-relaxed text-[var(--wm-muted)]">Le lien Meet n’a pas pu être créé.</p>
+                        @if (canManage()) { <button class="flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-[var(--wm-accent-soft)] px-3 py-2.25 text-[.78rem] font-semibold text-[var(--wm-accent)]" type="button" (click)="retryMeetingLink()" [disabled]="linkRetryBusy()">@if (linkRetryBusy()) { <app-icon name="loader" class="animate-spin" [size]="16" /> }Réessayer le lien</button> }
+                        } @else if (item.joinUrl) {
                         <a class="flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#ff4328] px-3 py-2.25 text-[.78rem] font-semibold text-white! transition-colors hover:bg-[#ed3b23]"
                             [href]="item.joinUrl" target="_blank" rel="noopener noreferrer">Rejoindre la réunion
                             <app-icon name="chevron" [size]="16" /></a>
@@ -176,13 +295,13 @@
                         <div>
                             <h2 id="participants-title" class="m-0 text-lg font-semibold text-[var(--wm-text)]">Participants
                             </h2>
-                            <p class="mb-0 mt-1 text-sm text-[var(--wm-muted)]">Recherchez un membre MeshX pour l’ajouter à
-                                cette réunion.</p>
+                            <p class="mb-0 mt-1 text-sm text-[var(--wm-muted)]">{{ canManage() && item.status !== 'CANCELLED' && item.status !== 'COMPLETED' ? 'Recherchez un membre MeshX pour l’ajouter à cette réunion.' : 'Liste des membres associés à cette réunion.' }}</p>
                         </div>
                         <button type="button" (click)="closeParticipants()" aria-label="Fermer"
                             class="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full border-0 bg-[var(--wm-surface)] text-xl text-[var(--wm-muted)] hover:bg-[var(--wm-surface)]">×</button>
                     </header>
 
+                    @if (canManage() && item.status !== 'CANCELLED' && item.status !== 'COMPLETED') {
                     <div class="border-b border-[var(--wm-border)] px-5 py-4">
                         <label for="participant-search"
                             class="mb-2 block text-xs font-semibold text-[var(--wm-muted)]">Rechercher un participant</label>
@@ -194,81 +313,84 @@
                                 class="h-11 min-w-0 flex-1 border-0 bg-transparent text-sm text-[var(--wm-text)] outline-none placeholder:text-[var(--wm-muted)]" />
                         </div>
                     </div>
+                    }
 
                     <div class="min-h-0 flex-1 overflow-y-auto px-5 py-4">
                         @if (participantError()) {
-                        <p role="alert" class="mb-3 rounded-lg bg-[var(--wm-surface)] px-3 py-2 text-sm text-[var(--wm-danger)]">{{
-                            participantError() }}</p>
+                        <p role="alert" class="mb-3 rounded-lg bg-[var(--wm-surface)] px-3 py-2 text-sm text-[var(--wm-danger)]">{{ participantError() }}</p>
                         }
+
                         @if (participantQuery().length >= 2) {
-                        <h3 class="mb-2 mt-0 text-xs font-semibold uppercase tracking-wider text-[var(--wm-muted)]">Résultats de
-                            recherche</h3>
+                        <h3 class="mb-2 mt-0 text-xs font-semibold uppercase tracking-wider text-[var(--wm-muted)]">Résultats de recherche</h3>
                         @if (participantSearchLoading()) {
-                        <div class="flex items-center gap-2 py-6 text-sm text-[var(--wm-muted)]" role="status"><app-icon
-                                name="loader" class="animate-spin" [size]="17" />Recherche en cours…</div>
+                        <div class="flex items-center gap-2 py-4 text-sm text-[var(--wm-muted)]" role="status"><app-icon name="loader" class="animate-spin" [size]="17" />Recherche en cours…</div>
                         } @else if (participantResults().length) {
-                        <div class="grid gap-2">
+                        <div class="mb-5 grid gap-2">
                             @for (profile of participantResults(); track profile.id) {
-                            <article
-                                class="flex items-center gap-3 rounded-lg border border-[var(--wm-border)] bg-[var(--wm-bg)] px-3 py-2.5">
-                                <span
-                                    class="grid size-10 shrink-0 place-items-center rounded-full bg-[var(--wm-accent-soft)] text-xs font-semibold text-[var(--wm-accent)]">{{
-                                    initials(profile.displayName) }}</span>
-                                <div class="min-w-0 flex-1"><strong class="block truncate text-sm text-[var(--wm-text)]">{{
-                                        profile.displayName }}</strong><span
-                                        class="block truncate text-xs text-[var(--wm-muted)]">{{ profile.email || 'Adresse
-                                        e-mail indisponible' }}</span></div>
+                            <article class="flex items-center gap-3 rounded-lg border border-[var(--wm-border)] bg-[var(--wm-bg)] px-3 py-2.5">
+                                <span class="grid size-10 shrink-0 place-items-center rounded-full bg-[var(--wm-accent-soft)] text-xs font-semibold text-[var(--wm-accent)]">{{ initials(profile.displayName) }}</span>
+                                <div class="min-w-0 flex-1"><strong class="block truncate text-sm text-[var(--wm-text)]">{{ profile.displayName }}</strong><span class="block truncate text-xs text-[var(--wm-muted)]">{{ profile.email || 'Adresse e-mail indisponible' }}</span></div>
+                                @if (canManage() && item.status !== 'CANCELLED' && item.status !== 'COMPLETED') {
                                 <button type="button" (click)="addParticipant(profile)"
                                     [disabled]="!profile.email || isParticipant(profile) || addingParticipantId() === profile.id"
-                                    class="min-w-[78px] cursor-pointer rounded-lg border border-[var(--wm-border)] bg-[var(--wm-surface)] px-3 py-2 text-xs font-semibold text-[var(--wm-accent)] transition-colors hover:bg-[var(--wm-accent-soft)] disabled:cursor-not-allowed disabled:border-[var(--wm-border)] disabled:bg-[var(--wm-surface)] disabled:text-[var(--wm-muted)]">
-                                    {{ addingParticipantId() === profile.id ? 'Ajout…' : isParticipant(profile) ?
-                                    'Ajouté' : profile.email ? 'Ajouter' : 'Email manquant' }}
+                                    class="min-w-[78px] cursor-pointer rounded-lg border border-[var(--wm-border)] bg-[var(--wm-surface)] px-3 py-2 text-xs font-semibold text-[var(--wm-accent)] transition-colors hover:bg-[var(--wm-accent-soft)] disabled:cursor-not-allowed disabled:text-[var(--wm-muted)]">
+                                    {{ addingParticipantId() === profile.id ? 'Ajout…' : isParticipant(profile) ? 'Ajouté' : profile.email ? 'Ajouter' : 'Email manquant' }}
                                 </button>
+                                }
                             </article>
                             }
                         </div>
                         } @else {
-                        <p class="py-6 text-center text-sm text-[var(--wm-muted)]">Aucun membre trouvé pour cette recherche.</p>
+                        <p class="mb-5 py-4 text-center text-sm text-[var(--wm-muted)]">Aucun membre trouvé pour cette recherche.</p>
                         }
+                        }
+
+                        @if (item.status === 'IN_PROGRESS' || item.status === 'COMPLETED') {
+                        <h3 class="mb-2 mt-0 text-xs font-semibold uppercase tracking-wider text-[var(--wm-muted)]">Présents dans Google Meet</h3>
+                        @if (liveParticipantsLoading()) {
+                        <div class="flex items-center gap-2 py-4 text-sm text-[var(--wm-muted)]" role="status"><app-icon name="loader" class="animate-spin" [size]="17" />Chargement de la présence…</div>
+                        } @else if (liveParticipantError()) {
+                        <p role="alert" class="mb-4 rounded-lg bg-[var(--wm-surface)] px-3 py-2 text-sm text-[var(--wm-danger)]">{{ liveParticipantError() }}</p>
+                        } @else if (liveParticipants().length) {
+                        <div class="mb-5 grid gap-2">
+                            @for (participant of liveParticipants(); track participant.providerParticipantId) {
+                            <article class="flex items-center gap-3 rounded-lg border border-[var(--wm-border)] bg-[var(--wm-bg)] px-3 py-2.5">
+                                <span class="grid size-10 shrink-0 place-items-center rounded-full bg-[var(--wm-accent-soft)] text-xs font-semibold text-[var(--wm-accent)]">{{ initials(participant.displayName || participant.participantType) }}</span>
+                                <div class="min-w-0 flex-1">
+                                    <strong class="block truncate text-sm text-[var(--wm-text)]">{{ participant.displayName || 'Participant Google inconnu' }}</strong>
+                                    <span class="block truncate text-xs text-[var(--wm-muted)]">{{ participant.email || (participant.participantType === 'PHONE' ? 'Téléphone' : participant.participantType === 'ANONYMOUS' ? 'Utilisateur anonyme' : 'Compte Google') }}</span>
+                                    <span class="block text-[.68rem] text-[var(--wm-muted)]">Arrivée : {{ formatParticipantTime(participant.earliestStartTime) }}@if (participant.latestEndTime) { · Départ : {{ formatParticipantTime(participant.latestEndTime) }}}</span>
+                                </div>
+                                <span class="shrink-0 rounded-full bg-[var(--wm-accent-soft)] px-2.5 py-1 text-[.68rem] font-semibold text-[var(--wm-accent)]">{{ participant.latestEndTime ? 'Parti' : 'Présent' }}</span>
+                            </article>
+                            }
+                        </div>
                         } @else {
-                        <h3 class="mb-2 mt-0 text-xs font-semibold uppercase tracking-wider text-[var(--wm-muted)]">Participants
-                            de la réunion</h3>
+                        <p class="mb-5 py-3 text-center text-sm text-[var(--wm-muted)]">Aucune participation Google enregistrée.</p>
+                        }
+                        }
+
+                        <h3 class="mb-2 mt-0 text-xs font-semibold uppercase tracking-wider text-[var(--wm-muted)]">Participants de la réunion</h3>
                         @if (participantsLoading()) {
-                        <div class="flex items-center gap-2 py-6 text-sm text-[var(--wm-muted)]" role="status"><app-icon
-                                name="loader" class="animate-spin" [size]="17" />Chargement…</div>
+                        <div class="flex items-center gap-2 py-6 text-sm text-[var(--wm-muted)]" role="status"><app-icon name="loader" class="animate-spin" [size]="17" />Chargement…</div>
                         } @else if (participants().length) {
                         <div class="grid gap-2">
                             @for (participant of participants(); track participant.id) {
-                            <article
-                                class="flex items-center gap-3 rounded-lg border border-[var(--wm-border)] bg-[var(--wm-bg)] px-3 py-2.5">
-                                <span
-                                    class="grid size-10 shrink-0 place-items-center rounded-full bg-[var(--wm-accent-soft)] text-xs font-semibold text-[var(--wm-accent)]">{{
-                                    initials(participant.displayName) }}</span>
-                                <div class="min-w-0 flex-1"><strong class="block truncate text-sm text-[var(--wm-text)]">{{
-                                        participant.displayName }}</strong><span
-                                        class="block truncate text-xs text-[var(--wm-muted)]">{{ participant.email }}</span>
-                                </div>
-                                <span
-                                    class="rounded-full bg-[var(--wm-accent-soft)] px-2.5 py-1 text-[.68rem] font-semibold text-[var(--wm-accent)]">Participant</span>
-                                <button type="button" (click)="removeParticipant(participant)"
-                                    [disabled]="addingParticipantId() === participant.id"
-                                    [attr.aria-label]="'Retirer ' + participant.displayName"
-                                    class="min-w-10 cursor-pointer rounded-lg  py-2 text-xs font-semibold text-red-300 transition-colors hover:bg-[var(--wm-surface)] disabled:cursor-not-allowed disabled:border-[var(--wm-border)] disabled:bg-[var(--wm-surface)] disabled:text-[var(--wm-muted)]">
-
-                                    @if(addingParticipantId() === participant.id) {
-                                    Retrait…
-                                    } @else {
-                                    <app-icon name="logout" [size]="16" />
-                                    }
-
+                            <article class="flex items-center gap-3 rounded-lg border border-[var(--wm-border)] bg-[var(--wm-bg)] px-3 py-2.5">
+                                <span class="grid size-10 shrink-0 place-items-center rounded-full bg-[var(--wm-accent-soft)] text-xs font-semibold text-[var(--wm-accent)]">{{ initials(participant.displayName) }}</span>
+                                <div class="min-w-0 flex-1"><strong class="block truncate text-sm text-[var(--wm-text)]">{{ participant.displayName }}</strong><span class="block truncate text-xs text-[var(--wm-muted)]">{{ participant.email }}</span></div>
+                                <span class="rounded-full bg-[var(--wm-accent-soft)] px-2.5 py-1 text-[.68rem] font-semibold text-[var(--wm-accent)]">Participant</span>
+                                @if (canManage() && item.status !== 'CANCELLED' && item.status !== 'COMPLETED') {
+                                <button type="button" (click)="removeParticipant(participant)" [disabled]="addingParticipantId() === participant.id" [attr.aria-label]="'Retirer ' + participant.displayName"
+                                    class="min-w-10 cursor-pointer rounded-lg py-2 text-xs font-semibold text-red-300 transition-colors hover:bg-[var(--wm-surface)] disabled:cursor-not-allowed disabled:text-[var(--wm-muted)]">
+                                    @if (addingParticipantId() === participant.id) { Retrait… } @else { <app-icon name="logout" [size]="16" /> }
                                 </button>
+                                }
                             </article>
                             }
                         </div>
                         } @else {
-                        <p class="py-6 text-center text-sm text-[var(--wm-muted)]">Aucun participant pour le moment. Recherchez
-                            un membre ci-dessus pour l’ajouter.</p>
-                        }
+                        <p class="py-6 text-center text-sm text-[var(--wm-muted)]">Aucun participant pour le moment. Utilisez la recherche ci-dessus pour l’ajouter.</p>
                         }
                     </div>
                 </section>

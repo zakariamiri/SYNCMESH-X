@@ -7,6 +7,9 @@ import java.util.UUID;
 import java.time.OffsetDateTime;
 
 public record CreateMeetingRequest(
+        @NotNull UUID requestId,
+        @NotNull UUID workspaceId,
         @NotNull UUID projectId,
         @NotBlank @Size(max = 255) String title,
-        @NotNull OffsetDateTime startsAt) {}
+        @NotNull OffsetDateTime startsAt,
+        @NotNull OffsetDateTime endsAt) {}

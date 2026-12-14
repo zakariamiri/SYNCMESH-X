@@ -47,5 +47,26 @@ All requests below use the app's Supabase JWT in `Authorization: Bearer ...`, ex
    ```
 
 4. The response includes the platform meeting ID and Google Meet `joinUrl`. Share the link with participants. A Meet conference starts when someone joins the space.
+5. `GET /api/meetings/{meetingId}/participants/live` returns actual Google conference participants for a meeting space. It lists conference records and paginates both records and participants. Signed-in Google users are identified by Google `users/{user}` and display name; Google does not expose an email address in this participant resource.
 
 `projectId` is the UUID for a project in your platform. It is stored with the meeting so your app can associate the Meet space with that project. It is unrelated to the Google Cloud project used to enable the Meet API and configure OAuth credentials. The optional `title` is MeshX metadata; Google Meet spaces do not use calendar event titles, dates, or attendee invitations.
+
+Meeting summaries are stored as PostgreSQL JSONB and returned by the meeting API as a structured `summary` object.
+
+## Free fallback transcription with Whisper
+
+Google Meet transcription can require a paid Workspace feature. Completed meetings can instead be transcribed locally by uploading meeting audio in the meeting-details page.
+
+1. Build/start the included Whisper service:
+
+   ```bash
+   cd meeting-service/meeting-service/whisper-service
+   docker build -t meshx-whisper .
+   docker run --rm -p 8091:8091 meshx-whisper
+   ```
+
+2. Set `WHISPER_SERVICE_URL=http://localhost:8091` or add `meeting.whisper.url` to local properties.
+3. Restart the meeting service.
+4. On a completed meeting, use **Transcrire un audio** and upload WAV, MP3, M4A, OGG, MP4, or WebM audio.
+
+The fallback keeps Google Meet transcript retrieval as the preferred source. If Google provides no transcript artifact, uploaded audio is sent to Whisper and the result is stored against the meeting.
