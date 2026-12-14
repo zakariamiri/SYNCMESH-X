@@ -28,6 +28,28 @@
 .wm-breadcrumb strong { font-weight: 500; color: var(--wm-text); white-space: nowrap; }
 .wm-content { flex: 1; min-height: 0; overflow: auto; }
 .wm-content-inner { max-width: 1200px; margin: auto; padding: 36px 38px 50px; }
+.wm-content-inner:has(.rich-dialog.is-editor-page[open]) {
+  max-width: none;
+  padding-inline: clamp(8px, 1.25vw, 20px);
+  padding-block-start: 8px;
+  padding-block-end: 0;
+}
+.wm-content-inner:has(.rich-dialog.is-editor-page[open]) .pm-context-header {
+  align-items: center;
+  gap: 6px 16px;
+  margin-block-end: 8px;
+}
+.wm-content-inner:has(.rich-dialog.is-editor-page[open]) .pm-context-title {
+  align-items: center;
+  gap: 10px;
+}
+.wm-content-inner:has(.rich-dialog.is-editor-page[open]) .pm-context-symbol {
+  width: 34px;
+  height: 34px;
+}
+.wm-content-inner:has(.rich-dialog.is-editor-page[open]) .pm-context-title h1 { font-size: 22px; }
+.wm-content-inner:has(.rich-dialog.is-editor-page[open]) .pm-context-title p { display: none; }
+.wm-content-inner:has(.rich-dialog.is-editor-page[open]) .pm-project-content { padding-block-start: 0; }
 .wm-content h1 { font-size: 27px; }
 .wm-content .wm-page-heading { margin-bottom: 29px; }
 .wm-mobile-toggle, .wm-mobile-backdrop { display: none; }

@@ -7,6 +7,7 @@ export interface DocumentDraft {
   content: string;
   richHtml?: string;
   includeContents?: boolean;
+  updatedAt?: string;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -20,6 +21,7 @@ export class DocumentDrafts {
       draft && typeof draft.id === 'string' &&
       typeof draft.title === 'string' && typeof draft.content === 'string' &&
       (draft.richHtml === undefined || typeof draft.richHtml === 'string') &&
+      (draft.updatedAt === undefined || typeof draft.updatedAt === 'string') &&
       (draft.includeContents === undefined || typeof draft.includeContents === 'boolean')
     )) {
       throw new Error('Invalid draft storage');
@@ -29,6 +31,12 @@ export class DocumentDrafts {
 
   save(userId: string, draft: DocumentDraft, scope?: ProjectScope): DocumentDraft[] {
     const drafts = [draft, ...this.read(userId, scope).filter(item => item.id !== draft.id)];
+    localStorage.setItem(this.storageKey(userId, scope), JSON.stringify(drafts));
+    return drafts;
+  }
+
+  remove(userId: string, id: string, scope?: ProjectScope): DocumentDraft[] {
+    const drafts = this.read(userId, scope).filter(draft => draft.id !== id);
     localStorage.setItem(this.storageKey(userId, scope), JSON.stringify(drafts));
     return drafts;
   }

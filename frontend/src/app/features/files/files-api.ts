@@ -24,6 +24,11 @@ export interface FileShare {
   sharedAt: string;
 }
 
+interface ProjectFileScope {
+  workspaceId: string;
+  projectId: string;
+}
+
 @Injectable()
 export class FilesApi {
   private readonly http = inject(HttpClient);
@@ -35,8 +40,12 @@ export class FilesApi {
     const workspace = params.find(route => route.paramMap.has('workspaceId'))?.paramMap.get('workspaceId');
     const project = params.find(route => route.paramMap.has('projectId'))?.paramMap.get('projectId');
     return workspace && project
-      ? `/api/files/projects/${encodeURIComponent(workspace)}/${encodeURIComponent(project)}`
+      ? this.projectUrl({ workspaceId: workspace, projectId: project })
       : '/api/files';
+  }
+
+  private projectUrl({ workspaceId, projectId }: ProjectFileScope): string {
+    return `/api/files/projects/${encodeURIComponent(workspaceId)}/${encodeURIComponent(projectId)}`;
   }
 
   private authorized<T>(request: (headers: HttpHeaders) => Observable<T>): Observable<T> {
@@ -49,16 +58,17 @@ export class FilesApi {
     return this.authorized(headers => this.http.get<StoredFile[]>(this.baseUrl, { headers }));
   }
 
-  upload(file: File) {
+  upload(file: File, scope?: ProjectFileScope) {
     const body = new FormData();
     body.append('file', file);
-    return this.authorized(headers => this.http.post<StoredFile>(this.baseUrl, body, {
+    return this.authorized(headers => this.http.post<StoredFile>(scope ? this.projectUrl(scope) : this.baseUrl, body, {
       headers, observe: 'events', reportProgress: true
     }));
   }
 
-  content(id: string) {
-    return this.authorized(headers => this.http.get(`${this.baseUrl}/${encodeURIComponent(id)}`, { headers, responseType: 'blob' }));
+  content(id: string, scope?: ProjectFileScope) {
+    const base = scope ? this.projectUrl(scope) : this.baseUrl;
+    return this.authorized(headers => this.http.get(`${base}/${encodeURIComponent(id)}`, { headers, responseType: 'blob' }));
   }
 
   rename(id: string, filename: string) {
@@ -67,8 +77,9 @@ export class FilesApi {
     }));
   }
 
-  delete(id: string) {
-    return this.authorized(headers => this.http.delete<void>(`${this.baseUrl}/${encodeURIComponent(id)}`, { headers }));
+  delete(id: string, scope?: ProjectFileScope) {
+    const base = scope ? this.projectUrl(scope) : this.baseUrl;
+    return this.authorized(headers => this.http.delete<void>(`${base}/${encodeURIComponent(id)}`, { headers }));
   }
 
   trash() {

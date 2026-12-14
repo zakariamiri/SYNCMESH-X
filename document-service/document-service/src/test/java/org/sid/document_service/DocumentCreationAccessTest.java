@@ -1,5 +1,6 @@
 package org.sid.document_service;
 
+import java.util.Optional;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
@@ -13,7 +14,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -61,9 +64,26 @@ class DocumentCreationAccessTest {
         verifyNoInteractions(repository);
     }
 
+    @Test
+    void reportsEditAccessOnlyWhenTheWorkspaceAllowsItAndTheDocumentDoesNotRestrictIt() {
+        var service = serviceWith((user, workspace, project, action) ->
+                userId.equals(user) && workspaceId.equals(workspace) && action == Action.EDIT);
+        var document = mock(Document.class);
+        var id = UUID.randomUUID();
+        when(document.getId()).thenReturn(id);
+        when(document.getWorkspaceId()).thenReturn(workspaceId);
+        when(repository.restriction(id, userId)).thenReturn(Optional.empty(), Optional.of("READ_ONLY"));
+
+        assertTrue(service.canEdit(userId, document));
+        assertFalse(service.canEdit(userId, document));
+    }
+
     private DocumentService serviceWith(WorkspaceAccessChecker checker) {
         var beans = new StaticListableBeanFactory();
         if (checker != null) beans.addBean("accessChecker", checker);
-        return new DocumentService(repository, beans.getBeanProvider(WorkspaceAccessChecker.class));
+        return new DocumentService(repository, beans.getBeanProvider(WorkspaceAccessChecker.class),
+                mock(org.sid.document_service.repository.DocumentRevisionRepository.class),
+                mock(org.sid.document_service.repository.DocumentCommentRepository.class),
+                mock(org.sid.document_service.repository.DocumentCollaborationChangeRepository.class));
     }
 }

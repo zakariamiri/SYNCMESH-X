@@ -1,56 +1,159 @@
-<app-dashboard-shell title="Documents"><section class="documents-page" aria-labelledby="documents-title">
+<app-dashboard-shell title="Documents"><section class="documents-page" [attr.aria-labelledby]="editorPage ? 'rich-title' : 'documents-title'">
+    @if (!editorPage) {
     <header class="page-heading">
       <div class="heading-title">
-        <app-icon name="document" [size]="34" />
+
         <div>
           <h1 id="documents-title" class="wm-title-accent">Documents</h1>
-          <p>Brouillons enregistrés dans ce navigateur</p>
+          <p>Documents de l’espace et brouillons sur cet appareil</p>
         </div>
       </div>
       <div class="heading-actions">
-
         <button class="primary-button" type="button" (click)="open()" [disabled]="editing()">
           <app-icon name="plus" [size]="17" /> Nouveau document
         </button>
       </div>
     </header>
-    <div class="documents-filterbar"><div class="documents-library-label"><app-icon name="layers" [size]="17" /><span>Bibliothèque <small>Enregistrée dans ce navigateur</small></span></div>        <label class="search-field">
-          <app-icon name="search" [size]="18" />
-          <input type="search" aria-label="Rechercher un document" placeholder="Rechercher un document…"
-            [ngModel]="query()" (ngModelChange)="query.set($event)" />
-        </label></div>
+    <div class="documents-filterbar">
+      <div class="documents-library-label">
+        <app-icon name="layers" [size]="17" /><span>Bibliothèque</span>
+      </div>
+      <label class="search-field">
+        <app-icon name="search" [size]="18" />
+        <input type="search" aria-label="Rechercher un document" placeholder="Rechercher un document…"
+          [ngModel]="query()" (ngModelChange)="query.set($event); page.set(1)" />
+      </label>
+    </div>
 
     @if (storageError()) {
       <div class="feedback error" role="alert">{{ storageError() }}</div>
     }
+    @if (sharedError() && !richEditing()) { <div class="feedback error" role="alert">{{ sharedError() }}</div> }
+    @if (sharedNotice() && !richEditing()) { <div class="feedback success" role="status">{{ sharedNotice() }}</div> }
 
-    <div class="documents-layout">
-      <section class="document-panel library" aria-labelledby="draft-list-title">
-        <div class="panel-bar">
-          <h2 id="draft-list-title">Mes brouillons</h2>
-          <span class="draft-count" aria-label="Nombre de brouillons affichés">{{ visibleDrafts().length }}</span>
+    <ng-template #ownerBadge let-ownerId>
+      @let owner = ownerPresentation(ownerId);
+      <span class="document-owner" [attr.title]="owner.name" [attr.aria-label]="owner.name || owner.label">
+        @if (owner.initials) {
+          <span class="owner-initials" [class.owner-lavender]="owner.lavender" aria-hidden="true">{{ owner.initials }}</span>
+        }
+        <span class="owner-name">{{ owner.label }}</span>
+      </span>
+    </ng-template>
+    <ng-template #documentMenu let-row>
+      <details class="document-menu" #menu>
+        <summary [attr.aria-label]="'Actions pour ' + row.item.title"><app-icon name="more" [size]="18" /></summary>
+        <div class="document-menu-panel">
+          @if (row.kind === 'draft' || !row.item.archivedAt) {
+            <button type="button" [disabled]="editing() || sharedBusy()" (click)="menu.open = false; beginRename(row, renameDialog)">Renommer</button>
+          }
+          <button type="button" [disabled]="editing() || sharedBusy()" (click)="menu.open = false; duplicateDocument(row)">Dupliquer</button>
+          @if (row.kind === 'draft' || !row.item.archivedAt) {
+            <button type="button" [disabled]="editing() || sharedBusy()" (click)="menu.open = false; removeDocument(row)">
+              {{ row.kind === 'draft' ? 'Supprimer le brouillon' : 'Archiver' }}
+            </button>
+          }
         </div>
+      </details>
+    </ng-template>
 
-        @if (visibleDrafts().length) {
-          <ul class="drafts">
-            @for (draft of visibleDrafts(); track draft.id) {
-              <li>
-                <button type="button" (click)="select(draft)" [attr.aria-pressed]="activeId() === draft.id" [disabled]="editing()"
-                  [draggable]="!editing()" (dragstart)="startDrag($event, draft)" (dragend)="endDrag()">
-                  <span class="document-icon"><app-icon name="document" [size]="20" /></span>
-                  <span class="draft-label">
-                    <strong>{{ draft.title }}</strong>
-                    @if (draft.content.trim()) { <span>{{ draft.content }}</span> }
-                  </span>
-                </button>
+    <dialog #renameDialog class="document-action-dialog" aria-labelledby="rename-document-title">
+      <form (ngSubmit)="renameDocument(renameDialog)">
+        <h2 id="rename-document-title">Renommer le document</h2>
+        <label for="new-document-name">Nouveau titre</label>
+        <input id="new-document-name" [formControl]="renameTitle" maxlength="255" autofocus />
+        @if (sharedError()) { <p class="feedback error" role="alert">{{ sharedError() }}</p> }
+        <div class="dialog-actions">
+          <button class="secondary-button" type="button" [disabled]="sharedBusy()" (click)="renameDialog.close()">Annuler</button>
+          <button class="primary-button" type="submit" [disabled]="sharedBusy() || renameTitle.invalid || !renameTitle.value.trim()">Enregistrer</button>
+        </div>
+      </form>
+    </dialog>
+    <div class="documents-layout">
+      <section class="document-panel library" aria-labelledby="document-list-title">
+        <div class="panel-bar library-heading">
+          <h2 id="document-list-title">Dans cet espace</h2>
+          @if (workspaceId) {
+            <button type="button" class="secondary-button" [attr.aria-pressed]="libraryTab() === 'favorites'"
+              (click)="libraryTab.set(libraryTab() === 'favorites' ? 'all' : 'favorites'); page.set(1)">
+              <span aria-hidden="true">☆</span> Favoris
+            </button>
+          }
+        </div>
+        <div class="library-controls" aria-label="Filtres et affichage">
+          <select aria-label="Type de document" [ngModel]="libraryTab()" (ngModelChange)="libraryTab.set($event); page.set(1)">
+            <option value="all">Tous les documents</option>
+            @if (workspaceId) {
+              <option value="shared">Documents partagés</option>
+              <option value="favorites">Favoris</option>
+              <option value="archived">Archivés</option>
+            }
+            <option value="drafts">Brouillons</option>
+          </select>
+          <select aria-label="Tri des documents" [ngModel]="librarySort()" (ngModelChange)="librarySort.set($event); page.set(1)">
+            <option value="recent">Plus récents</option>
+            <option value="name">Nom A–Z</option>
+          </select>
+          <div class="library-view" role="group" aria-label="Mode d’affichage">
+            <button type="button" aria-label="Vue liste" [attr.aria-pressed]="libraryView() === 'list'" (click)="libraryView.set('list')"><app-icon name="list" [size]="17" /></button>
+            <button type="button" aria-label="Vue grille" [attr.aria-pressed]="libraryView() === 'grid'" (click)="libraryView.set('grid')"><app-icon name="grid" [size]="17" /></button>
+          </div>
+        </div>
+        @if (libraryLoading()) {
+          <p class="library-empty" role="status">Chargement des documents…</p>
+        }
+        @if (sharedError() && !editing()) {
+          <div class="library-retry"><button class="secondary-button" type="button" (click)="loadSharedDocuments()">Réessayer le chargement</button></div>
+        }
+        @if (pageRows().length) {
+          <ul class="design-document-list" [class.grid-view]="libraryView() === 'grid'">
+            @for (row of pageRows(); track row.item.id) {
+              <li [class.is-selected]="row.kind === 'shared' ? previewId() === row.item.id : activeId() === row.item.id">
+                @if (row.kind === 'shared') {
+                  <button class="document-row-title" type="button" [disabled]="editing()"
+                    [attr.aria-pressed]="previewId() === row.item.id" (click)="previewShared(row.item.id)">
+                    <span class="document-icon shared-icon"><app-icon name="document" [size]="20" /></span>
+                    <span class="document-row-text">
+                      <strong>{{ row.item.title }}</strong>
+                      <small>{{ row.item.updatedAt ? (row.item.updatedAt | date:'short') : row.item.archivedAt ? 'Archivé' : 'Document de l’espace' }}</small>
+                    </span>
+                  </button>
+                  <span class="library-row-owner"><ng-container *ngTemplateOutlet="ownerBadge; context: { $implicit: row.item.ownerId }" /></span>
+                  <button class="favorite-button" type="button" [attr.aria-label]="'Favori : ' + row.item.title"
+                    [attr.aria-pressed]="row.item.favorite" (click)="toggleFavorite(row.item)" [disabled]="sharedBusy()">
+                    <span aria-hidden="true">{{ row.item.favorite ? '★' : '☆' }}</span>
+                  </button>
+                } @else {
+                  <button class="document-row-title" type="button" [disabled]="editing()" [draggable]="!editing()"
+                    [attr.aria-pressed]="activeId() === row.item.id" (click)="select(row.item)"
+                    (dragstart)="startDrag($event, row.item)" (dragend)="endDrag()">
+                    <span class="document-icon"><app-icon name="document" [size]="20" /></span>
+                    <span class="document-row-text"><strong>{{ row.item.title }}</strong>
+                      <small>Brouillon local @if (row.item.updatedAt) { · {{ row.item.updatedAt | date:'short' }} }</small>
+                    </span>
+                  </button>
+                  <span class="library-row-owner"><ng-container *ngTemplateOutlet="ownerBadge; context: { $implicit: userId }" /></span>
+                }
+                <ng-container *ngTemplateOutlet="documentMenu; context: { $implicit: row }" />
               </li>
             }
           </ul>
-        } @else {
-          <p class="library-empty">{{ query().trim() ? 'Aucun document trouvé.' : 'Aucun brouillon enregistré.' }}</p>
+        } @else if (!libraryLoading()) {
+          <p class="library-empty">Aucun document à afficher.</p>
         }
+        <div class="library-pagination">
+          <span>{{ libraryRows().length }} {{ libraryRows().length === 1 ? 'document' : 'documents' }}</span>
+          @if (pageCountLibrary() > 1) {
+            <div class="pagination-buttons" aria-label="Pagination">
+              <button class="secondary-button" type="button" aria-label="Page précédente" [disabled]="currentPage() === 1"
+                (click)="page.set(currentPage() - 1)"><app-icon name="back" [size]="16" /></button>
+              <span>{{ currentPage() }} / {{ pageCountLibrary() }}</span>
+              <button class="secondary-button" type="button" aria-label="Page suivante" [disabled]="currentPage() === pageCountLibrary()"
+                (click)="page.set(currentPage() + 1)"><app-icon name="chevron" [size]="16" /></button>
+            </div>
+          }
+        </div>
       </section>
-
       <div class="preview-area" [class.drop-ready]="draggingDraft()" [class.drop-active]="overPreview()"
         (dragover)="allowDrop($event)" (dragleave)="leavePreview($event)" (drop)="dropDraft($event)">
       @if (editing() && !richEditing()) {
@@ -64,29 +167,76 @@
             <input id="document-title" name="title" required maxlength="255" [ngModel]="title()" (ngModelChange)="title.set($event)" />
             <label for="document-content">Contenu</label>
             <textarea id="document-content" name="content" rows="10" [ngModel]="content()" (ngModelChange)="content.set($event)"></textarea>
-            <details>
-              <summary>Tester la création dans un espace partagé</summary>
-              <label for="access-workspace">UUID de l’espace</label>
-              <input id="access-workspace" name="testWorkspaceId" [ngModel]="testWorkspaceId()"
-                (ngModelChange)="testWorkspaceId.set($event)" />
-              <button class="secondary-button" type="button" (click)="testSharedCreation()"
-                [disabled]="testingAccess() || !title().trim()">Tester l’enregistrement du document</button>
-              @if (accessResult()) { <p role="status">{{ accessResult() }}</p> }
-            </details>
           </div>
           <div class="panel-footer">
-            <button class="secondary-button" type="button" (click)="editing.set(false)">Annuler</button>
-            <button class="primary-button" type="submit" [disabled]="!title().trim()">Enregistrer le brouillon</button>
+            <button class="secondary-button" type="button" (click)="editing.set(false)" [disabled]="sharedBusy()">Annuler</button>
+            <button class="primary-button" type="submit" [disabled]="!title().trim() || sharedBusy()">Enregistrer le brouillon</button>
+            @if (workspaceId) {
+              <button class="secondary-button" type="button" (click)="publishDraft()"
+                [disabled]="!title().trim() || sharedBusy()">Créer dans l’espace</button>
+            }
           </div>
         </form>
+      } @else if (sharedPreview(); as document) {
+        @let preview = previewContent(document);
+        <article class="document-panel detail-panel library-preview">
+          <div class="panel-bar">
+            <span class="document-icon shared-icon"><app-icon name="document" [size]="20" /></span>
+            <div class="preview-heading-text">
+              <h2>{{ document.title }}</h2>
+              @if (document.updatedAt) { <small>Modifié le {{ document.updatedAt | date:'short' }}</small> }
+            </div>
+            @if (selectedSharedRow(); as item) {
+              <button class="favorite-button" type="button" aria-label="Favori" [attr.aria-pressed]="item.favorite"
+                (click)="toggleFavorite(item)" [disabled]="sharedBusy()">{{ item.favorite ? '★' : '☆' }}</button>
+              <ng-container *ngTemplateOutlet="documentMenu; context: { $implicit: { kind: 'shared', item } }" />
+            }
+            <button class="preview-close" type="button" aria-label="Fermer l’aperçu" (click)="clearSharedPreview()">
+              <app-icon name="close" [size]="19" />
+            </button>
+          </div>
+          <div class="preview-paper">
+            <div class="preview-sheet">
+              <h3>{{ document.title }}</h3>
+              @if (preview.richHtml) {
+                <div class="rich-text" [innerHTML]="preview.richHtml"></div>
+              } @else {
+                <p class="preserved-text">{{ preview.content || 'Document vide.' }}</p>
+              }
+            </div>
+          </div>
+          <dl class="preview-meta preview-owner-meta">
+            <dt>Propriétaire</dt><dd><ng-container *ngTemplateOutlet="ownerBadge; context: { $implicit: document.ownerId }" /></dd>
+            @if (workspaceName(); as name) { <dt>Espace</dt><dd>{{ name }}</dd> }
+            @if (projectName(); as name) { <dt>Projet</dt><dd>{{ name }}</dd> }
+            @if (document.createdAt) { <dt>Créé le</dt><dd>{{ document.createdAt | date:'short' }}</dd> }
+            @if (document.updatedAt) { <dt>Modifié le</dt><dd>{{ document.updatedAt | date:'short' }}</dd> }
+            <dt>Statut</dt><dd>{{ document.archivedAt ? 'Archivé' : 'Actif' }}</dd>
+          </dl>
+          <div class="panel-footer">
+            <button class="primary-button" type="button" (click)="navigateToEditor(document.id)" [disabled]="sharedBusy()">
+              <app-icon name="arrowUp" [size]="17" /> Ouvrir l’éditeur
+            </button>
+            <button class="secondary-button" type="button" (click)="openShare(shareDialog, document)">
+              <app-icon name="link" [size]="16" /> Partager
+            </button>
+          </div>
+        </article>
+      } @else if (previewId()) {
+        <section class="document-panel detail-panel empty-detail" role="status">Chargement de l’aperçu…</section>
       } @else if (selected(); as draft) {
-        <article class="document-panel detail-panel" aria-labelledby="draft-title">
+        <article class="document-panel detail-panel library-preview" aria-labelledby="draft-title">
           <div class="panel-bar">
             <span class="document-icon"><app-icon name="document" [size]="20" /></span>
             <h2 id="draft-title">{{ draft.title }}</h2>
-            <button class="secondary-button edit-button" type="button" (click)="openRich(draft, richDialog, richEditor)">Modifier</button>
+            <ng-container *ngTemplateOutlet="documentMenu; context: { $implicit: { kind: 'draft', item: draft } }" />
+            <button class="preview-close" type="button" aria-label="Fermer l’aperçu" (click)="activeId.set(null)">
+              <app-icon name="close" [size]="19" />
+            </button>
           </div>
-          <div #savedBody class="document-content">
+          <div class="preview-paper">
+          <div #savedBody class="preview-sheet">
+            <h3>{{ draft.title }}</h3>
             @if (savedOutline().length) {
               <section class="saved-contents" aria-label="Table des matières">
                 <h3>Table des matières</h3>
@@ -105,16 +255,24 @@
               <p>Ce brouillon est vide.</p>
             }
           </div>
-          <div class="panel-footer local-status">
-            <app-icon name="circleCheck" [size]="16" /> Enregistré dans ce navigateur
+          </div>
+          <dl class="preview-meta preview-owner-meta">
+            <dt>Propriétaire</dt><dd><ng-container *ngTemplateOutlet="ownerBadge; context: { $implicit: userId }" /></dd>
+            <dt>Emplacement</dt><dd>Ce navigateur</dd>
+            @if (draft.updatedAt) { <dt>Modifié le</dt><dd>{{ draft.updatedAt | date:'short' }}</dd> }
+          </dl>
+          <div class="panel-footer">
+            <button class="primary-button" type="button" (click)="openRich(draft, richDialog, richEditor)">
+              <app-icon name="arrowUp" [size]="17" /> Ouvrir l’éditeur
+            </button>
           </div>
         </article>
       } @else {
         <section class="document-panel detail-panel empty-detail" aria-labelledby="empty-title">
-          <span class="document-icon"><app-icon name="document" [size]="28" /></span>
-          <h2 id="empty-title">{{ drafts().length ? 'Sélectionnez un brouillon' : 'Créez votre premier document' }}</h2>
-          @if (drafts().length) {
-            <p>Cliquez sur un brouillon ou faites-le glisser ici.</p>
+          <span class="document-icon"><app-icon name="document" [size]="24" /></span>
+          <h2 id="empty-title">{{ libraryRows().length ? 'Sélectionnez un document' : 'Aucun document à prévisualiser' }}</h2>
+          @if (libraryRows().length) {
+            <p>Choisissez un document dans la liste pour afficher son aperçu.</p>
           } @else {
             <p>Cliquez sur « Nouveau document » pour commencer.</p>
           }
@@ -124,21 +282,231 @@
     </div>
 
 
-  <dialog #richDialog class="rich-dialog" aria-labelledby="rich-title" (close)="closeRich()">
+    } @else if (editorLoading()) {
+      <p class="editor-route-state" role="status">Chargement du document…</p>
+    } @else if (!richEditing()) {
+      <section class="document-panel editor-route-state">
+        <h1>Éditeur de document</h1>
+        <p role="alert">{{ sharedError() || 'Le document ne peut pas être ouvert.' }}</p>
+        <button class="secondary-button" type="button" (click)="returnToDocuments()">Retour aux documents</button>
+      </section>
+    }
+
+  <dialog #shareDialog class="document-action-dialog editor-share-dialog" aria-labelledby="share-document-title" (close)="closeShare()">
+    <div class="share-dialog-body">
+      <h2 id="share-document-title">Partager le document</h2>
+      <p>Le lien conserve les droits d’accès actuels.</p>
+      @if (permissionLoading()) {
+        <p role="status">Chargement des accès…</p>
+      } @else if (permissions().length) {
+        <label for="permission-search">Rechercher un membre</label>
+        <input id="permission-search" type="search" [ngModel]="permissionSearch()" (ngModelChange)="permissionSearch.set($event)" />
+        <ul class="share-member-list">
+          @for (member of visiblePermissions(); track member.userId) {
+            <li>
+              <label [attr.for]="'share-permission-' + member.userId">{{ member.displayName || 'Membre' }}</label>
+              <select class="reference-input" [id]="'share-permission-' + member.userId" [ngModel]="member.restriction"
+                (ngModelChange)="changePermission(member, $event)" [disabled]="sharedBusy() || !!shareDocument()?.archivedAt">
+                <option value="INHERIT">Droits de l’espace</option>
+                <option value="READ_ONLY">Lecture seule</option>
+                <option value="BLOCKED">Accès retiré</option>
+              </select>
+            </li>
+          } @empty {
+            <li>Aucun membre trouvé.</li>
+          }
+        </ul>
+      } @else if (!permissionError()) {
+        <p>Aucun membre à afficher.</p>
+      }
+      @if (permissionError()) { <p class="feedback error" role="alert">{{ permissionError() }}</p> }
+      @if (sharedNotice()) { <p role="status">{{ sharedNotice() }}</p> }
+      @if (sharedError()) { <p role="alert">{{ sharedError() }}</p> }
+      <div class="dialog-actions">
+        <button class="secondary-button" type="button" (click)="shareDialog.close()">Fermer</button>
+        <button class="primary-button" type="button" (click)="copyDocumentLink(shareDocument())">Copier le lien</button>
+      </div>
+    </div>
+  </dialog>
+  <ng-template #ribbonActions let-editor>
+    <div class="ribbon-controls ribbon-actions" role="group" aria-label="Listes et insertion">
+      <button type="button" class="ribbon-symbol" title="Liste numérotée" aria-label="Liste numérotée"
+        (mousedown)="$event.preventDefault()" (click)="formatList($event, editor, 'numbered')"><app-icon name="numberedList" [size]="18" /></button>
+      <button type="button" class="ribbon-symbol" title="Liste à puces" aria-label="Liste à puces"
+        (mousedown)="$event.preventDefault()" (click)="formatList($event, editor, 'bulleted')"><app-icon name="list" [size]="18" /></button>
+      <button type="button" class="ribbon-symbol" title="Liste à cocher · recliquer pour cocher" aria-label="Liste à cocher"
+        (mousedown)="$event.preventDefault()" (click)="formatList($event, editor, 'checklist')"><app-icon name="checklist" [size]="18" /></button>
+      <button type="button" class="ribbon-symbol" title="Citation" aria-label="Citation"
+        [attr.aria-pressed]="collaborationMode() ? collaborationStyle().block === 'quote' : null"
+        (mousedown)="$event.preventDefault()" (click)="formatBlock($event, editor, 'quote')"><app-icon name="quote" [size]="18" /></button>
+      <button type="button" class="ribbon-symbol" title="Bloc de code" aria-label="Bloc de code"
+        [attr.aria-pressed]="collaborationMode() ? collaborationStyle().block === 'code' : null"
+        (mousedown)="$event.preventDefault()" (click)="formatBlock($event, editor, 'code')"><app-icon name="code" [size]="18" /></button>
+      <button type="button" class="ribbon-symbol" title="Insérer un lien" aria-label="Insérer un lien"
+        (mousedown)="$event.preventDefault()" (click)="openRibbonInsertion(editor, 'link')"><app-icon name="link" [size]="18" /></button>
+      <button type="button" class="ribbon-symbol" aria-label="Insérer un tableau" title="Insérer un tableau"
+        (mousedown)="$event.preventDefault()" (click)="openRibbonInsertion(editor, 'table')"><app-icon name="table" [size]="18" /></button>
+      <button type="button" class="ribbon-symbol" aria-label="Insérer une image" title="Insérer une image"
+        (mousedown)="$event.preventDefault()" (click)="openRibbonInsertion(editor, 'image')"><app-icon name="image" [size]="18" /></button>
+      <button type="button" class="ribbon-symbol" title="Plus d’options" aria-label="Plus d’options"
+        [attr.aria-expanded]="ribbonOptionsVisible()" (mousedown)="$event.preventDefault()"
+        (click)="ribbonOptionsVisible.set(!ribbonOptionsVisible())"><app-icon name="more" [size]="18" /></button>
+    </div>
+  </ng-template>
+  <ng-template #linkInsertion let-editor>
+    <input class="reference-input" name="linkUrl" type="text" inputmode="url" aria-label="Adresse du lien"
+      data-insertion="link" placeholder="https://…" [ngModel]="linkUrl()" (ngModelChange)="linkUrl.set($event)"
+      (focus)="rememberInsertion(editor)" (keydown.enter)="$event.preventDefault(); insertLink(editor)" />
+    <button type="button" (click)="insertLink(editor)" [disabled]="!linkUrl().trim()">
+      {{ collaborationMode() ? 'Ajouter l’adresse au texte' : 'Insérer le lien' }}
+    </button>
+  </ng-template>
+  <dialog #richDialog class="rich-dialog" [class.is-editor-page]="editorPage" aria-labelledby="rich-title" (close)="closeRich()"
+    (cancel)="!canCloseEditor() && $event.preventDefault()"
+    (window:beforeunload)="protectUnsavedChanges($event)"
+    (window:online)="connectionChanged(true, richEditor)" (window:offline)="connectionChanged(false, richEditor)">
     <form class="rich-workspace" (ngSubmit)="saveRich(richDialog, richEditor)">
       <header class="rich-header">
-        <app-icon name="document" [size]="22" />
-        <h2 id="rich-title">Éditeur MeshX</h2>
-        <input name="richTitle" required maxlength="255" aria-label="Titre du document"
-          placeholder="Titre du document" [ngModel]="title()" (ngModelChange)="title.set($event)" />
-        <button class="secondary-button" type="button" (click)="richDialog.close()">Fermer</button>
+        <button class="editor-back" type="button" aria-label="Retour aux documents" title="Retour aux documents"
+          (click)="closeEditor(richDialog)" [disabled]="sharedBusy()">
+          <app-icon name="back" [size]="20" />
+        </button>
+        <span class="editor-document-icon"><app-icon name="document" [size]="27" /></span>
+        <div class="editor-identity">
+          <h2 id="rich-title">Documents <span aria-hidden="true">/</span> {{ sharedDocument() ? 'Document partagé' : 'Brouillon local' }}</h2>
+          <input name="richTitle" required maxlength="255" aria-label="Titre du document"
+            placeholder="Titre du document" [readOnly]="editorReadOnly() || collaborationMode()"
+            [ngModel]="title()" (ngModelChange)="updateEditorTitle($event, richEditor)" />
+          @if (sharedDocument()) {
+            <span class="editor-status" role="status">
+              <app-icon [name]="!online() || autosavePending() || sharedBusy() || (collaborationMode() && !collaborationConnected()) ? 'clock' : 'circleCheck'" [size]="14" />
+              {{ collaborationMode() ? collaborationStatus() : editPermissionUnavailable() ? 'Droit d’édition indisponible' : editorReadOnly() ? 'Lecture seule' : !online() ? 'Hors ligne' : sharedBusy() ? 'Opération en cours' : autosavePending() && sharedError() ? 'Échec de l’enregistrement' : autosavePending() ? 'Modifications en attente' : 'Enregistré' }}
+            </span>
+          }
+          @if (exportFeedback(); as feedback) {
+            <p class="editor-status" [attr.role]="feedback.error ? 'alert' : 'status'">{{ feedback.message }}</p>
+          }
+        </div>
+        <div class="editor-actions">
+          @if (collaborationMode() && connectedAuthors().length) {
+            <div class="header-presence" aria-label="Collaborateurs connectés">
+              @for (id of connectedAuthors().slice(0, 4); track id) {
+                @let peer = ownerPresentation(id);
+                <span class="owner-initials" [class.owner-lavender]="peer.lavender"
+                  [title]="peer.name || peer.label">{{ peer.initials || '?' }}</span>
+              }
+              @if (connectedAuthors().length > 4) {
+                <span class="owner-initials">+{{ connectedAuthors().length - 4 }}</span>
+              }
+            </div>
+          }
+          <button class="secondary-button" type="button" [attr.aria-pressed]="outlineVisible()"
+            (click)="outlineVisible.set(!outlineVisible())">
+            <app-icon name="list" [size]="17" /> Plan
+          </button>
+          @if (sharedDocument()) {
+            @if (editorDocumentSummary(); as item) {
+              <button class="secondary-button" type="button" [attr.aria-pressed]="item.favorite" aria-label="Favori"
+                (click)="toggleFavorite(item)" [disabled]="sharedBusy()">{{ item.favorite ? '★' : '☆' }}</button>
+            }
+            <button class="secondary-button" type="button" [attr.aria-pressed]="reviewVisible()"
+              (click)="reviewVisible.set(!reviewVisible())"><app-icon name="comment" [size]="17" /> Revue</button>
+            <button class="editor-share" type="button" (click)="openShare(shareDialog, sharedDocument())">
+              <app-icon name="users" [size]="17" /> Partager
+            </button>
+          }
+          @let exportUnavailable = exporting() || (collaborationMode() && collaborationStatus() === 'Connexion…');
+          <details class="document-menu editor-export-menu" #exportMenu
+            (document:click)="closeExportMenuOnOutsideClick($event, exportMenu)"
+            (keydown.escape)="$event.preventDefault(); $event.stopPropagation(); exportMenu.open = false; exportToggle.focus()">
+            <summary class="editor-export" #exportToggle [attr.aria-disabled]="exportUnavailable || null"
+              (click)="exportUnavailable ? $event.preventDefault() : null">
+              {{ exporting() ? 'Export en cours…' : 'Exporter' }} <app-icon name="down" [size]="15" />
+            </summary>
+            <div class="document-menu-panel">
+              @for (option of exportFormats; track option.format) {
+                <button type="button" [disabled]="exportUnavailable"
+                  (click)="exportMenu.open = false; exportToggle.focus(); exportEditor(richEditor, option.format)">
+                  <app-icon name="download" [size]="16" /> {{ option.label }}
+                </button>
+              }
+            </div>
+          </details>
+        </div>
       </header>
-      <div>
+      <div class="editor-commands">
         <nav class="rich-tabs" aria-label="Commandes de l’éditeur">
           <button type="button" [attr.aria-pressed]="editorTab() === 'format'" (click)="rememberInsertion(richEditor); editorTab.set('format')">Mise en forme</button>
           <button type="button" [attr.aria-pressed]="editorTab() === 'insert'" (click)="rememberInsertion(richEditor); editorTab.set('insert')">Insertion</button>
           <button type="button" [attr.aria-pressed]="editorTab() === 'references'" (click)="rememberInsertion(richEditor); editorTab.set('references')">Références</button>
+          @if (collaborationMode()) {
+            <button type="button" [attr.aria-pressed]="editorTab() === 'collaboration'" (click)="editorTab.set('collaboration')">Collaboration</button>
+          }
         </nav>
+        @if (editorTab() === 'collaboration') {
+          <div class="rich-toolbar" role="group" aria-label="État de la coédition">
+            <span role="status">{{ collaborationStatus() }} · {{ connectedAuthors().length }} en ligne</span>
+            @if (online() && !collaborationConnected() && collaborationStatus() !== 'Connexion…') {
+              <button type="button" (click)="retryCollaboration(richEditor)">Reconnecter</button>
+            }
+          </div>
+        } @else {
+        <div class="editor-ribbon-row" [class.collaborative-ribbon]="collaborationMode() && editorTab() === 'format'">
+        @if (collaborationMode() && editorTab() === 'format') {
+          <fieldset class="editor-toolset" [disabled]="!collaborationEditable()" aria-label="Mise en forme du paragraphe">
+            <div class="rich-toolbar">
+              <select class="reference-input" #sharedHeading aria-label="Style du paragraphe"
+                [value]="collaborationStyle().heading ?? 0"
+                (change)="formatCollaborativeParagraph('heading', +sharedHeading.value)">
+                <option value="0">Paragraphe</option><option value="1">Titre 1</option>
+                <option value="2">Titre 2</option><option value="3">Titre 3</option>
+              </select>
+              <label>Police
+                <select class="reference-input" #sharedFont [value]="collaborationStyle().font"
+                  (change)="formatCollaborativeParagraph('font', sharedFont.value)">
+                  <option value="">Par défaut</option>
+                  @for (font of collaborationFonts; track font) { <option [value]="font">{{ font }}</option> }
+                </select>
+              </label>
+              <label>Taille
+                <select class="reference-input" #sharedSize [value]="collaborationStyle().size"
+                  (change)="formatCollaborativeParagraph('size', +sharedSize.value)">
+                  <option value="0">Par défaut</option>
+                  @for (size of fontSizes; track size) { <option [value]="size">{{ size }} px</option> }
+                </select>
+              </label>
+              <label>Couleur
+                <input type="color" #sharedColor [value]="collaborationStyle().color || '#214d3e'"
+                  (change)="formatCollaborativeParagraph('color', sharedColor.value)" />
+              </label>
+              <button type="button" [attr.aria-pressed]="!!collaborationStyle().bold"
+                (click)="formatCollaborativeParagraph('bold', !collaborationStyle().bold)" title="Gras" class="ribbon-symbol" aria-label="Gras"><strong>B</strong></button>
+              <button type="button" [attr.aria-pressed]="!!collaborationStyle().italic"
+                (click)="formatCollaborativeParagraph('italic', !collaborationStyle().italic)" title="Italique" class="ribbon-symbol" aria-label="Italique"><em>I</em></button>
+              <button type="button" [attr.aria-pressed]="!!collaborationStyle().underline"
+                (click)="formatCollaborativeParagraph('underline', !collaborationStyle().underline)" title="Souligner" class="ribbon-symbol" aria-label="Souligner"><u>U</u></button>
+              <button type="button" class="ribbon-symbol" aria-label="Barrer" title="Barrer"
+                [attr.aria-pressed]="!!collaborationStyle().strike"
+                (click)="formatCollaborativeParagraph('strike', !collaborationStyle().strike)"><s>S</s></button>
+              <button type="button" class="ribbon-symbol" aria-label="Surligner le bloc" title="Surligner le bloc"
+                [attr.aria-pressed]="!!collaborationStyle().highlight"
+                (click)="formatCollaborativeParagraph('highlight', !collaborationStyle().highlight)"><span class="ribbon-marker" aria-hidden="true">✎</span></button>
+              <div class="ribbon-controls ribbon-alignment" role="group" aria-label="Alignement du texte">
+                <button type="button" class="ribbon-symbol" aria-label="Aligner à gauche" title="Aligner à gauche"
+                  [attr.aria-pressed]="(collaborationStyle().alignment || 'left') === 'left'"
+                  (click)="formatCollaborativeParagraph('alignment', 'left')"><app-icon name="alignLeft" [size]="18" /></button>
+                <button type="button" class="ribbon-symbol" aria-label="Centrer" title="Centrer"
+                  [attr.aria-pressed]="collaborationStyle().alignment === 'center'"
+                  (click)="formatCollaborativeParagraph('alignment', 'center')"><app-icon name="alignCenter" [size]="18" /></button>
+                <button type="button" class="ribbon-symbol" aria-label="Aligner à droite" title="Aligner à droite"
+                  [attr.aria-pressed]="collaborationStyle().alignment === 'right'"
+                  (click)="formatCollaborativeParagraph('alignment', 'right')"><app-icon name="alignRight" [size]="18" /></button>
+              </div>
+              <ng-container *ngTemplateOutlet="ribbonActions; context: { $implicit: richEditor }" />
+            </div>
+          </fieldset>
+        } @else {
+        <fieldset class="editor-toolset" [disabled]="editorReadOnly() || (collaborationMode() && (!collaborationEditable() || editorTab() !== 'insert'))" aria-label="Commandes de rédaction">
         @if (editorTab() === 'format') {
         <div class="rich-toolbar format-ribbon" role="group" aria-label="Mise en forme du contenu">
           <div class="ribbon-group" role="group" aria-label="Historique">
@@ -149,6 +517,14 @@
                 (mousedown)="$event.preventDefault()" (click)="format($event, richEditor, 'redo')"><span aria-hidden="true">↷</span></button>
             </div>
             <span class="ribbon-caption" aria-hidden="true">Historique</span>
+          </div>
+          <div class="ribbon-group" role="group" aria-label="Styles">
+            <select #blockStyle class="reference-input" aria-label="Style du paragraphe"
+              (pointerdown)="rememberInsertion(richEditor)"
+              (change)="formatCharacters(richEditor, 'formatBlock', blockStyle.value); blockStyle.value = ''">
+              <option value="" disabled selected>Style</option>
+              @for (style of paragraphStyles; track style.tag) { <option [value]="style.tag">{{ style.label }}</option> }
+            </select>
           </div>
           <div class="ribbon-group" role="group" aria-label="Caractères">
             <div class="ribbon-character-controls">
@@ -178,45 +554,33 @@
               <div class="ribbon-controls">
               @for (tool of characterTools; track tool.command) {
                 <button class="ribbon-symbol" type="button" [attr.data-command]="tool.command"
-                  [attr.aria-label]="tool.label" [title]="tool.label"
+                  [attr.aria-label]="tool.label" [attr.aria-pressed]="activeFormats().has(tool.command)" [title]="tool.label"
                   (mousedown)="$event.preventDefault()" (click)="format($event, richEditor, tool.command)">
                   <span aria-hidden="true">{{ tool.symbol }}</span>
                 </button>
               }
+                <button type="button" (mousedown)="$event.preventDefault()" (click)="highlightSelection(richEditor)"
+                  title="Surligner la sélection" aria-label="Surligner la sélection"><span class="ribbon-marker" aria-hidden="true">✎</span></button>
               </div>
             </div>
             <span class="ribbon-caption" aria-hidden="true">Caractères</span>
           </div>
-          <div class="ribbon-group" role="group" aria-label="Paragraphe">
-            <div class="ribbon-controls">
-              <button class="ribbon-symbol" type="button" title="Liste à puces" aria-label="Liste à puces"
-                (mousedown)="$event.preventDefault()" (click)="format($event, richEditor, 'insertUnorderedList')"><span aria-hidden="true">• ☰</span></button>
-              <button class="ribbon-symbol" type="button" title="Liste numérotée" aria-label="Liste numérotée"
-                (mousedown)="$event.preventDefault()" (click)="format($event, richEditor, 'insertOrderedList')"><span aria-hidden="true">1. ☰</span></button>
-              <button type="button" title="Effacer la mise en forme"
-                (mousedown)="$event.preventDefault()" (click)="format($event, richEditor, 'removeFormat')">Effacer le format</button>
-            </div>
-            <span class="ribbon-caption" aria-hidden="true">Paragraphe</span>
-          </div>
-          <div class="ribbon-group" role="group" aria-label="Styles">
-            <div class="ribbon-controls">
-              @for (style of paragraphStyles; track style.tag) {
-                <button class="ribbon-style" type="button" [attr.data-style]="style.tag"
-                  (mousedown)="$event.preventDefault()" (click)="format($event, richEditor, 'formatBlock', style.tag)">
-                  <span class="style-sample" aria-hidden="true">Aa</span>
-                  <span>{{ style.label }}</span>
-                </button>
-              }
-            </div>
-            <span class="ribbon-caption" aria-hidden="true">Styles</span>
-          </div>
+          <ng-container *ngTemplateOutlet="ribbonActions; context: { $implicit: richEditor }" />
         </div>
         } @else if (editorTab() === 'insert') {
           <div class="rich-toolbar format-ribbon" role="group" aria-label="Insertion">
+            <div class="ribbon-group" role="group" aria-label="Pages">
+              <div class="ribbon-controls">
+                <button type="button" (mousedown)="$event.preventDefault()" (click)="insertPageBreak(richEditor)">
+                  Saut de page
+                </button>
+              </div>
+              <span class="ribbon-caption" aria-hidden="true">Pages</span>
+            </div>
             <div class="ribbon-group" role="group" aria-label="Tableaux">
               <div class="ribbon-controls">
                 <label class="table-dimension">Lignes
-                  <input #tableRows class="reference-input" type="number" min="1" max="30" step="1" value="3"
+                  <input #tableRows class="reference-input" type="number" min="1" max="30" step="1" value="3" data-insertion="table"
                     (focus)="rememberInsertion(richEditor)" (keydown.enter)="$event.preventDefault(); insertTable(richEditor, tableRows.valueAsNumber, tableColumns.valueAsNumber)" />
                 </label>
                 <label class="table-dimension">Colonnes
@@ -230,10 +594,11 @@
             </div>
             <div class="ribbon-group" role="group" aria-label="Illustrations">
               <div class="ribbon-controls">
-                <button type="button" (mousedown)="$event.preventDefault()" (click)="rememberInsertion(richEditor); imagePicker.click()">Image locale</button>
+                <button type="button" [disabled]="imageUploading() || (!!sharedDocument() && !online())" (mousedown)="$event.preventDefault()"
+                  (click)="rememberInsertion(richEditor); imagePicker.click()">{{ imageUploading() ? 'Import en cours…' : 'Image locale' }}</button>
                 <input #imagePicker type="file" hidden accept="image/png,image/jpeg,image/webp,image/gif"
                   (change)="insertImage(imagePicker, richEditor)" />
-                <input class="reference-input" name="imageUrl" type="text" inputmode="url" aria-label="Adresse de l’image"
+                <input class="reference-input" name="imageUrl" type="text" inputmode="url" aria-label="Adresse de l’image" data-insertion="image"
                   placeholder="Adresse de l’image…" [ngModel]="imageUrl()" (ngModelChange)="imageUrl.set($event)"
                   (focus)="rememberInsertion(richEditor)" (keydown.enter)="$event.preventDefault(); insertImageFromUrl(richEditor)" />
                 <button type="button" (click)="insertImageFromUrl(richEditor)" [disabled]="!imageUrl().trim()">Insérer l’image</button>
@@ -242,13 +607,11 @@
             </div>
             <div class="ribbon-group" role="group" aria-label="Liens">
               <div class="ribbon-controls">
-                <input class="reference-input" name="linkUrl" type="text" inputmode="url" aria-label="Adresse du lien"
-                  placeholder="https://…" [ngModel]="linkUrl()" (ngModelChange)="linkUrl.set($event)"
-                  (focus)="rememberInsertion(richEditor)" (keydown.enter)="$event.preventDefault(); insertLink(richEditor)" />
-                <button type="button" (click)="insertLink(richEditor)" [disabled]="!linkUrl().trim()">Insérer le lien</button>
+                <ng-container *ngTemplateOutlet="linkInsertion; context: { $implicit: richEditor }" />
               </div>
               <span class="ribbon-caption" aria-hidden="true">Liens</span>
             </div>
+            @if (!collaborationMode()) {
             <div class="ribbon-group" role="group" aria-label="Texte et symboles">
               <div class="ribbon-controls">
                 <button type="button" (mousedown)="$event.preventDefault()" (click)="insertCurrentDate(richEditor)">Date</button>
@@ -262,8 +625,9 @@
               </div>
               <span class="ribbon-caption" aria-hidden="true">Texte et symboles</span>
             </div>
-            @if (insertError()) { <p class="insert-error" role="alert">{{ insertError() }}</p> }
+            }
           </div>
+          @if (insertError()) { <p class="insert-error" role="alert">{{ insertError() }}</p> }
         } @else {
           <div class="rich-toolbar" role="group" aria-label="Références">
             <button type="button" [attr.aria-pressed]="includeContents()" (click)="includeContents.set(!includeContents())">Table des matières dans l’aperçu</button>
@@ -273,8 +637,22 @@
             <button type="button" (click)="insertCitation(richEditor)" [disabled]="!referenceText().trim()">Insérer la citation</button>
           </div>
         }
+        </fieldset>
+        }
+        </div>
+        @if (editorTab() === 'format' && ribbonOptionsVisible()) {
+          <div class="rich-toolbar ribbon-options" role="group" aria-label="Options de mise en forme">
+            <button type="button" (mousedown)="$event.preventDefault()" (click)="clearRibbonFormatting($event, richEditor)"
+              [disabled]="editorReadOnly() || (collaborationMode() && !collaborationEditable())">Effacer la mise en forme</button>
+          </div>
+        }
+        @if (collaborationMode() && editorTab() === 'format') {
+          <p class="editor-mode-note">Les styles s’appliquent à tout le texte. Les listes s’appliquent à la ligne du curseur.</p>
+        }
+        }
       </div>
-      <div class="rich-body">
+      <div class="rich-body" [class.has-review]="!!sharedDocument() && reviewVisible()" [class.has-outline]="outlineVisible()">
+        @if (outlineVisible()) {
         <nav class="rich-outline" aria-label="Plan du document">
           <h3>Plan du document</h3>
           @for (heading of outline(); track $index) {
@@ -285,14 +663,65 @@
             <p>Appliquez un style de titre pour l’ajouter au plan.</p>
           }
         </nav>
+        }
         <div class="rich-desk" (scroll)="trackImageBounds()" (window:resize)="trackImageBounds()">
-          <div class="rich-paper" [style.min-height.mm]="pageCount() * 297"
+          <div class="rich-paper" [style.--a4-pdf-pages]="pageCount()" [style.zoom]="editorZoom() / 100"
             (click)="$event.target === $event.currentTarget && richEditor.focus()">
-          <div #richEditor class="rich-text rich-sheet" contenteditable="true" role="textbox"
-            aria-label="Contenu du document" aria-multiline="true" (input)="updateRichPreview(richEditor)"
+          <div #richEditor class="rich-text rich-sheet" [attr.contenteditable]="collaborationMode() ? (collaborationEditable() ? 'plaintext-only' : 'false') : !editorReadOnly()" role="textbox"
+            aria-label="Contenu du document" aria-multiline="true" (input)="onEditorInput(richEditor)" (keydown.enter)="onEditorEnter($event)"
             (click)="selectImage($event)"
             (pointerup)="rememberInsertion(richEditor)" (keyup)="rememberInsertion(richEditor); trackImageBounds()"
             (paste)="pasteText($event)" (drop)="$event.preventDefault()"></div>
+          <div class="document-blocks rich-text" (click)="selectImage($event)">
+            @for (block of documentBlocks(); track block.id) {
+              <section class="document-block">
+                @if (collaborationEditable()) {
+                  <button type="button" class="document-block-remove" [attr.aria-label]="block.kind === 'table' ? 'Retirer le tableau' : 'Retirer l’image'"
+                    [title]="block.kind === 'table' ? 'Retirer le tableau' : 'Retirer l’image'" (click)="removeDocumentBlock(block.id)">
+                    <app-icon name="trash" [size]="16" />
+                  </button>
+                }
+                @if (block.kind === 'table') {
+                  <table aria-label="Tableau du document"><tbody>
+                    @for (row of block.cells; track $index; let rowIndex = $index) {
+                      <tr>
+                        @for (cell of row; track $index; let columnIndex = $index) {
+                          <td><textarea #cellInput rows="1" maxlength="1000" [value]="cell" [readOnly]="!collaborationEditable()"
+                            [attr.aria-label]="'Ligne ' + (rowIndex + 1) + ', colonne ' + (columnIndex + 1)"
+                            (input)="updateTableCell(block.id, rowIndex, columnIndex, cellInput.value)"></textarea></td>
+                        }
+                      </tr>
+                    }
+                  </tbody></table>
+                } @else {
+                  @let source = 'url' in block.source ? block.source.url : projectImageUrls().get(block.source.fileId);
+                  @if (source) {
+                    <img [src]="source" [alt]="block.alt" [attr.width]="block.width" [attr.data-block-id]="block.id" referrerpolicy="no-referrer" />
+                  } @else {
+                    <p role="status">{{ source === null ? 'Image indisponible' : 'Chargement de l’image…' }} · {{ block.alt }}</p>
+                  }
+                }
+              </section>
+            }
+          </div>
+          @if (reviewVisible() && reviewTab() === 'changes') {
+            @if (historyHighlight(); as highlight) {
+              @if (selectedHistoryChange(); as change) {
+                @let author = ownerPresentation(change.authorId);
+                <div class="history-highlight-layer" [style.--history-color]="highlight.color" aria-hidden="true">
+                  @for (box of highlight.boxes; track $index) {
+                    <span class="history-highlight-box" [class.is-deletion]="highlight.collapsed"
+                      [style.top.px]="box.top" [style.left.px]="box.left"
+                      [style.width.px]="box.width" [style.height.px]="box.height"></span>
+                  }
+                  <div class="history-highlight-label" [style.top.px]="highlight.labelTop" [style.left.px]="highlight.labelLeft">
+                    <span>{{ author.name || author.label }}</span>
+                    @if (change.removed) { <del>− {{ changeExcerpt(change.removed) | slice:0:90 }}</del> }
+                  </div>
+                </div>
+              }
+            }
+          }
           </div>
           @if (imageBounds(); as bounds) {
             <div class="image-selection" [style.left.px]="bounds.left" [style.top.px]="bounds.top"
@@ -307,13 +736,181 @@
             </div>
           }
         </div>
+        @if (reviewVisible() && sharedDocument(); as current) {
+          <aside class="document-review" aria-label="Revue du document">
+            <header class="review-heading">
+              <app-icon [name]="reviewTab() === 'comments' ? 'comment' : 'clock'" [size]="18" />
+              <h3>{{ reviewTab() === 'comments' ? 'Commentaires' : 'Historique des modifications' }}</h3>
+              <button class="review-close" type="button" aria-label="Fermer le panneau de revue" (click)="reviewVisible.set(false)">
+                <app-icon name="close" [size]="16" />
+              </button>
+            </header>
+            <div class="rich-tabs review-tabs" aria-label="Outils de revue">
+              @if (collaborationMode()) {
+                <button type="button" [attr.aria-pressed]="reviewTab() === 'changes'"
+                  (click)="showChangeHistory(richEditor)">Modifications</button>
+              }
+              <button type="button" [attr.aria-pressed]="reviewTab() === 'comments'"
+                (click)="reviewTab.set('comments'); loadReview()">Commentaires <span>{{ rootComments().length }}</span></button>
+              <button type="button" [attr.aria-pressed]="reviewTab() === 'history'"
+                (click)="reviewTab.set('history'); loadReview()">Versions</button>
+            </div>
+            @if (reviewTab() === 'changes') {
+              <div class="review-changes">
+                <select class="reference-input" aria-label="Filtrer par auteur" [ngModel]="changeAuthor()"
+                  [ngModelOptions]="{ standalone: true }" (ngModelChange)="filterChangeAuthor($event)">
+                  <option value="">Tous les utilisateurs</option>
+                  @for (id of changeAuthors(); track id) { <option [value]="id">{{ ownerPresentation(id).label }}</option> }
+                </select>
+                @let changes = visibleChanges();
+                @for (change of changes; track change.id; let index = $index) {
+                  @let day = changeDayLabel(change.createdAt);
+                  @if (index === 0 || day !== changeDayLabel(changes[index - 1].createdAt)) {
+                    <h4 class="review-day">{{ day }}</h4>
+                  }
+                  @let author = ownerPresentation(change.authorId);
+                  <button type="button" class="change-entry" [attr.aria-pressed]="selectedHistoryChange()?.id === change.id"
+                    title="Repérer la modification dans le document" (click)="selectHistoryChange(change, richEditor)">
+                    <time [attr.datetime]="change.createdAt" [title]="(change.createdAt | date:'dd/MM/yyyy HH:mm') ?? ''">
+                      {{ change.createdAt | date:'HH:mm' }}
+                    </time>
+                    <span class="owner-initials" [class.owner-lavender]="author.lavender" aria-hidden="true">
+                      {{ author.initials || '?' }}
+                    </span>
+                    <span class="change-details">
+                      <span class="change-description"><strong>{{ author.name || author.label }}</strong>
+                        {{ change.added && change.removed ? 'a remplacé du texte' : change.added ? 'a ajouté du texte' : 'a supprimé du texte' }}
+                      </span>
+                      @if (change.removed) { <del>− {{ changeExcerpt(change.removed) }}</del> }
+                      @if (change.added) { <ins>+ {{ changeExcerpt(change.added) }}</ins> }
+                    </span>
+                  </button>
+                  @if (selectedHistoryChange()?.id === change.id && historyLocationUnavailable()) {
+                    <p class="change-location-note" role="status">Ce passage ne peut plus être localisé dans le document.</p>
+                  }
+                } @empty {
+                  <p class="library-empty">{{ changeAuthor() ? 'Aucun changement pour cet auteur.' : 'Aucune modification à afficher.' }}</p>
+                }
+              </div>
+            } @else if (reviewTab() === 'comments') {
+              <div class="review-filters" role="group" aria-label="Filtrer les commentaires">
+                <button type="button" [attr.aria-pressed]="commentFilter() === 'all'" (click)="commentFilter.set('all')">Tout</button>
+                <button type="button" [attr.aria-pressed]="commentFilter() === 'open'" (click)="commentFilter.set('open')">Ouverts ({{ openCommentCount() }})</button>
+                <button type="button" [attr.aria-pressed]="commentFilter() === 'resolved'" (click)="commentFilter.set('resolved')">Résolus</button>
+              </div>
+              @for (comment of visibleComments(); track comment.id) {
+                @let author = ownerPresentation(comment.authorId);
+                <article class="review-item comment-card">
+                  <div class="comment-meta">
+                    @if (author.initials) {
+                      <span class="owner-initials" [class.owner-lavender]="author.lavender" aria-hidden="true">{{ author.initials }}</span>
+                    } @else {
+                      <app-icon name="user" [size]="17" />
+                    }
+                    <span><strong>{{ author.name || author.label }}</strong>
+                      <time [attr.datetime]="comment.createdAt">{{ comment.createdAt | date:'short' }}</time>
+                    </span>
+                  </div>
+                  <p>{{ comment.body }}</p>
+                  @for (reply of replies(comment.id); track reply.id) {
+                    @let replyAuthor = ownerPresentation(reply.authorId);
+                    <div class="comment-reply">
+                      <span class="reply-meta">{{ replyAuthor.name || replyAuthor.label }} · {{ reply.createdAt | date:'short' }}</span>
+                      <p>{{ reply.body }}</p>
+                    </div>
+                  }
+                  @if (comment.resolvedAt) {
+                    <small>Résolu</small>
+                  } @else if (!current.archivedAt) {
+                    <div class="ribbon-controls">
+                      <button type="button" class="secondary-button" (click)="replyTo.set(comment.id)">Répondre</button>
+                      <button type="button" class="secondary-button" (click)="resolveComment(comment.id)" [disabled]="sharedBusy()">Résoudre</button>
+                    </div>
+                  }
+                </article>
+              } @empty {
+                <p class="library-empty">Aucun commentaire à afficher.</p>
+              }
+              @if (!current.archivedAt) {
+                <div class="review-item">
+                  <label for="new-comment">{{ replyTo() ? 'Votre réponse' : 'Nouveau commentaire' }}</label>
+                  <textarea id="new-comment" name="reviewComment" rows="3" maxlength="4000"
+                    [ngModel]="commentText()" (ngModelChange)="commentText.set($event)"></textarea>
+                  <button type="button" class="secondary-button" (click)="postComment()"
+                    [disabled]="!commentText().trim() || sharedBusy()">Publier</button>
+                  @if (replyTo()) {
+                    <button type="button" class="secondary-button" (click)="replyTo.set(null)">Nouveau fil</button>
+                  }
+                </div>
+              }
+            } @else if (reviewTab() === 'history') {
+              @for (revision of revisions(); track revision.id; let index = $index) {
+                <button type="button" class="review-item revision-link" [attr.aria-pressed]="revisionPreview()?.id === revision.id"
+                  (click)="revisionPreview.set(revisionPreview()?.id === revision.id ? null : revision)">
+                  <time [attr.datetime]="revision.createdAt">{{ revision.createdAt | date:'short' }}</time>
+                  @if (revision.authorId) {
+                    @let revisionAuthor = ownerPresentation(revision.authorId);
+                    <small>{{ revisionAuthor.name || revisionAuthor.label }}</small>
+                  }
+                  @if (revisionChange(revision, index > 0 ? revisions()[index - 1] : sharedDocument()); as change) {
+                    @if (change.oldTitle) { <del>− {{ change.oldTitle }}</del><ins>+ {{ change.newTitle }}</ins> }
+                    @if (change.removed) { <del>− {{ changeExcerpt(change.removed) | slice:0:120 }}</del> }
+                    @if (change.added) { <ins>+ {{ changeExcerpt(change.added) | slice:0:120 }}</ins> }
+                    @if (!change.oldTitle && !change.removed && !change.added) { <span>{{ revisionExcerpt(revision) }}</span> }
+                  }
+                </button>
+              @if (revisionPreview()?.id === revision.id) {
+                <div class="review-item">
+                  <strong>Aperçu du contenu</strong>
+                  @if (revisionHtml(revision); as html) {
+                    <div class="rich-text" [innerHTML]="html"></div>
+                  } @else { <p>{{ revision.content }}</p> }
+                  <button type="button" class="secondary-button" (click)="restoreRevision(revision, richEditor)"
+                    [disabled]="sharedBusy() || editorReadOnly() || collaborationMode()">Restaurer</button>
+                </div>
+              }
+              } @empty {
+                <p class="library-empty">Aucune version antérieure.</p>
+              }
+            }
+          </aside>
+        }
       </div>
       @if (storageError() && richEditing()) { <p class="feedback error rich-error" role="alert">{{ storageError() }}</p> }
-      <div class="panel-footer">
-        <span class="rich-page-count">{{ pageCount() }} {{ pageCount() === 1 ? 'page' : 'pages' }} A4</span>
+      <div class="panel-footer editor-footer">
+        @if (collaborationMode()) {
+          <div class="editor-presence">
+            <app-icon name="users" [size]="16" />
+            <span>{{ connectedAuthors().length }} en ligne</span>
+            @for (id of connectedAuthors(); track id) {
+              @let peer = ownerPresentation(id);
+              <span class="owner-initials" [title]="peer.name || peer.label">{{ peer.initials || '?' }}</span>
+            }
+          </div>
+        }
+        <span class="rich-page-count" title="Pagination du PDF A4">
+          @switch (pdfPagination()) {
+            @case ('ready') { {{ pageCount() }} {{ pageCount() === 1 ? 'page' : 'pages' }} A4 }
+            @case ('pending') { Calcul des pages… }
+            @default { Pagination indisponible }
+          }
+        </span>
         <span class="rich-word-count">{{ wordCount() }} {{ wordCount() === 1 ? 'mot' : 'mots' }}</span>
-        <button class="secondary-button" type="button" (click)="richDialog.close()">Annuler</button>
-        <button class="primary-button" type="submit" [disabled]="!title().trim()">Enregistrer le brouillon</button>
+        <span class="rich-character-count">{{ characterCount() }} {{ characterCount() === 1 ? 'caractère' : 'caractères' }}</span>
+        @if (collaborationMode()) { <span class="editor-sync-state" role="status">{{ collaborationStatus() }}</span> }
+        <div class="editor-zoom" role="group" aria-label="Zoom du document">
+          <button type="button" aria-label="Réduire le zoom" [disabled]="editorZoom() <= 70" (click)="changeZoom(-10)">−</button>
+          <button type="button" title="Revenir à 100 %" aria-label="Rétablir le zoom à 100 %" (click)="changeZoom(100 - editorZoom())">{{ editorZoom() }} %</button>
+          <button type="button" aria-label="Agrandir le zoom" [disabled]="editorZoom() >= 150" (click)="changeZoom(10)">+</button>
+        </div>
+        @if (sharedDocument() && !collaborationMode() && !online()) { <span role="status">Hors ligne · gardez l’éditeur ouvert</span> }
+        @if (sharedError()) { <span role="alert">{{ sharedError() }}</span> }
+        @if (sharedNotice()) { <span role="status">{{ sharedNotice() }}</span> }
+        <button class="secondary-button" type="button" (click)="closeEditor(richDialog)" [disabled]="sharedBusy()">{{ editorPage ? 'Retour aux documents' : 'Fermer' }}</button>
+        <button class="primary-button" type="submit" [disabled]="!title().trim() || sharedBusy() || editorReadOnly() || imageUploading()
+          || (collaborationMode() && (!collaborationEditable() || !collaborationConnected() || !online()))">
+          {{ sharedDocument() ? 'Enregistrer dans l’espace' : 'Enregistrer le brouillon' }}
+        </button>
       </div>
     </form>
   </dialog></section></app-dashboard-shell>
